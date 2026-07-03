@@ -1,0 +1,7 @@
+import { io } from "socket.io-client";
+
+export const socket = io(`${import.meta.env.VITE_API_URL}`, {
+  withCredentials: true,
+  // Add this path so it goes through your Apache Proxy
+  path: "/MIS-Ticketing/api/socket.io" 
+});

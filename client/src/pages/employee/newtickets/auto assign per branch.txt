@@ -1,0 +1,60 @@
+const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      if (!userData?.employee_id) {
+        toast.error("User session invalid. Please login again.");
+        return;
+      }
+
+      const newTicketNumber = generateNextTicketNumber(latestTicketNumber);
+
+      // --- ADDED CONDITION FOR BRANCH AUTO-ASSIGNMENT ---
+      let autoAssignedTo = null;
+      const bId = Number(form.branch_id);
+
+      if (bId === 1 || bId === 2) {
+        autoAssignedTo = "01-20152-25"; // Marcus (Head Office/Cebu)
+      } else if (bId === 3) {
+        autoAssignedTo = "07-19745-22"; // Jutham (Davao)
+      }
+      // -------------------------------------------------
+
+      const ticketPayload = {
+        ticket_number: newTicketNumber,
+        subject: form.subject,
+        description: form.description,
+        category_id: Number(form.category_id),
+        department_id: Number(form.department_id),
+        branch_id: bId,
+        created_by: userData.employee_id,
+        priority_id: 1, 
+        status_id: 1,   
+        assigned_to: autoAssignedTo, // Now using the conditional variable
+        closed_at_id: null
+      };
+
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/tickets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(ticketPayload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to create ticket");
+
+      toast.success(`Ticket ${newTicketNumber} created successfully 🎉`);
+      
+      // Reset form
+      setForm({ subject: "", category_id: "", branch_id: "", department_id: "", description: "" });
+      setLatestTicketNumber(newTicketNumber);
+      playNotifTicketSound();
+
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };

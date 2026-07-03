@@ -1,0 +1,241 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom'; // 1. Imported for routing navigation
+import { 
+  Building2, 
+  MapPin, 
+  User, 
+  Ticket, 
+  CheckCircle, 
+  PlusCircle, 
+  Clock, 
+  AlertOctagon,
+  Calendar,
+  Sparkles // Added for an extra attention-grabbing element
+} from 'lucide-react';
+import { DEPARTMENT_MAP, BRANCH_MAP } from '../../../mapping/userDetailsMapping'; 
+import { socket } from "../../../socket"; 
+
+const EmployeeDashboard = () => {
+  const navigate = useNavigate(); // 2. Initialized navigate hook
+  const [user, setUser] = useState(null);
+  const [greeting, setGreeting] = useState("Welcome");
+  
+  const [stats, setStats] = useState({
+    my_pending: 0,
+    my_today: 0,
+    still_open: 0, 
+    my_resolved: 0,
+    my_failed: 0,
+    my_total: 0
+  });
+
+  const fetchEmployeeStats = useCallback(async (empId) => {
+    if (!empId) return;
+    
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/employee/tickets/stats/${empId}`);
+      
+      if (res.ok) {
+        const data = await res.json();
+        setStats(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch employee stats:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    const storedUser = sessionStorage.getItem("user");
+    let currentEmpId = null;
+
+    if (storedUser) {
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser);
+      currentEmpId = parsedUser.employee_id;
+      if (currentEmpId) fetchEmployeeStats(currentEmpId);
+    }
+
+    const hour = new Date().getHours();
+    if (hour < 12) setGreeting("Good Morning");
+    else if (hour < 18) setGreeting("Good Afternoon");
+    else setGreeting("Good Evening");
+
+    if (socket) {
+      const handleSocketRefresh = () => {
+        if (currentEmpId) fetchEmployeeStats(currentEmpId);
+      };
+
+      socket.on("ticket:statusUpdated", handleSocketRefresh);
+      socket.on("ticket:updated", handleSocketRefresh);
+      socket.on("newTicket", handleSocketRefresh);
+
+      return () => {
+        socket.off("ticket:statusUpdated", handleSocketRefresh);
+        socket.off("ticket:updated", handleSocketRefresh);
+        socket.off("newTicket", handleSocketRefresh);
+      };
+    }
+  }, [fetchEmployeeStats]);
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+        <div className="text-center animate-pulse text-slate-400 font-bold">
+          Initializing Dashboard Environment...
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] p-4 md:p-10">
+      
+      {/* HEADER SECTION */}
+      <header className="relative overflow-hidden mb-12 bg-white rounded-[2rem] shadow-2xl shadow-blue-900/10 border border-slate-100">
+        <div className="absolute -top-24 -left-24 w-80 h-80 bg-blue-400/5 rounded-full blur-[100px]"></div>
+        
+        {/* Unified Outer Row Layout to seamlessly split left user-data and right action button */}
+        <div className="relative p-8 md:p-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          
+          {/* Left Block: Avatar & Greeting Info */}
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-10 text-left flex-1">
+            {/* User Avatar */}
+            <div className="w-28 h-28 bg-blue-600 text-white rounded-[2.5rem] flex items-center justify-center text-4xl font-black shadow-xl shrink-0">
+              {user.first_name?.[0]}{user.last_name?.[0]}
+            </div>
+
+            <div className="flex-1">
+              <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
+                {greeting}, <span className="text-blue-600">{user.first_name}</span>
+              </h1>
+              
+              <div className="flex flex-wrap items-center gap-4 text-slate-500 font-medium mb-6">
+                <span className="flex items-center gap-2">
+                  <User size={16} className="text-blue-500" />
+                  {user.position || "Staff"}
+                </span>
+                <span className="w-1.5 h-1.5 bg-slate-300 rounded-full"></span>
+                <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-sm font-bold">
+                  ID: {user.employee_id}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <MetaChip icon={<Building2 size={16}/>} label="Department" value={DEPARTMENT_MAP[user.department_id]} color="blue" />
+                <MetaChip icon={<MapPin size={16}/>} label="Branch" value={BRANCH_MAP[user.branch_id]} color="indigo" />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Block: High-Visibility Continuous Animating Button */}
+          <div className="w-full lg:w-auto flex justify-center lg:justify-end shrink-0">
+            <button
+              onClick={() => navigate('/employee/newtickets')} // Targets your defined employee layout nesting sub-route
+              className="group relative flex items-center gap-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black px-8 py-5 rounded-2xl shadow-xl shadow-blue-600/20 transition-all duration-300 transform hover:-translate-y-1 w-full sm:w-auto justify-center overflow-hidden animate-bounce-subtle"
+            >
+              {/* Pulsing Outer Radar Ring Effect for high visibility */}
+              <span className="absolute inset-0 rounded-2xl bg-blue-400/30 animate-ping pointer-events-none scale-105"></span>
+              
+              <PlusCircle size={20} className="transition-transform group-hover:rotate-90 duration-300 text-blue-200" />
+              <span className="text-sm tracking-wider uppercase font-extrabold whitespace-nowrap">
+                Create a Ticket Now
+              </span>
+              <Sparkles size={16} className="text-amber-300 animate-pulse hidden sm:block" />
+            </button>
+          </div>
+
+        </div>
+      </header>
+
+      {/* STATS GRID - 3x2 Layout */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <StatCard 
+          icon={<Clock />} 
+          title="Pending Today" 
+          value={stats.my_pending} 
+          color="amber" 
+          description="Awaiting Action"
+        />
+        <StatCard 
+          icon={<PlusCircle />} 
+          title="Created Today" 
+          value={stats.my_today} 
+          color="blue" 
+          description="Recent Submissions"
+        />
+        <StatCard 
+          icon={<Calendar />} 
+          title="Still Open" 
+          value={stats.still_open || 0} 
+          color="indigo" 
+          description="Unresolved Tickets"
+        />
+        <StatCard 
+          icon={<CheckCircle />} 
+          title="Resolved" 
+          value={stats.my_resolved} 
+          color="emerald" 
+          description="Completed"
+        />
+        <StatCard 
+          icon={<AlertOctagon />} 
+          title="Failed" 
+          value={stats.my_failed} 
+          color="red" 
+          description="Needs Attention"
+        />
+        <StatCard 
+          icon={<Ticket />} 
+          title="Total Tickets" 
+          value={stats.my_total} 
+          color="slate" 
+          description="Lifetime History"
+        />
+      </div>
+    </div>
+  );
+};
+
+const StatCard = ({ icon, title, value, color, description }) => {
+  const themes = {
+    blue: "text-blue-600 bg-blue-50 border-blue-100",
+    emerald: "text-emerald-600 bg-emerald-50 border-emerald-100",
+    amber: "text-amber-600 bg-amber-50 border-amber-100",
+    indigo: "text-indigo-600 bg-indigo-50 border-indigo-100",
+    red: "text-red-600 bg-red-50 border-red-100",
+    slate: "text-slate-600 bg-slate-50 border-slate-100",
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 group text-left">
+      <div className="flex items-center justify-between mb-6">
+        <div className={`p-4 rounded-2xl ${themes[color]}`}>
+          {React.cloneElement(icon, { size: 22 })}
+        </div>
+        <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">
+          {description}
+        </span>
+      </div>
+      <h3 className="text-slate-500 font-bold text-xs uppercase tracking-wider mb-2">
+        {title}
+      </h3>
+      <div className="flex items-baseline gap-2">
+        <span className="text-5xl font-black text-slate-900">{value}</span>
+      </div>
+    </div>
+  );
+};
+
+const MetaChip = ({ icon, label, value, color }) => (
+  <div className="flex items-center gap-3 bg-white border border-slate-100 p-1.5 pr-4 rounded-2xl shadow-sm">
+    <div className={`w-8 h-8 rounded-xl flex items-center justify-center bg-${color}-50 text-${color}-600`}>
+      {icon}
+    </div>
+    <div className="flex flex-col text-left">
+      <span className="text-[10px] uppercase font-black text-slate-400 leading-none mb-1">{label}</span>
+      <span className="text-sm font-bold text-slate-700">{value || "N/A"}</span>
+    </div>
+  </div>
+);
+
+export default EmployeeDashboard;
