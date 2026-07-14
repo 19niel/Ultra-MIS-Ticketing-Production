@@ -6,6 +6,6 @@ const router = express.Router();
 
 router.get("/", getMyTickets);
 router.post("/", uploadAttachment, empcreateTicket);
-// router.get("/:ticket_id/attachment/:filename*", getTicketAttachment);
+router.get("/:ticket_id/attachment", getTicketAttachment);
 router.get("/stats/:emp_id", getEmployeeDashboardStats);
 export default router;

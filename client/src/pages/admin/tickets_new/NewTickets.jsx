@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Send, Building2, MapPin, Tag, AlertCircle, Pencil } from "lucide-react";
+import { Send, Building2, MapPin, Tag, AlertCircle, Pencil, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 // Import your central mapping logic
 import { 
@@ -12,6 +12,8 @@ export default function NewTicket() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latestTicketNumber, setLatestTicketNumber] = useState("TKT-0000000");
   const [userData, setUserData] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [attachedFile, setAttachedFile] = useState(null);
 
   const [form, setForm] = useState({
     subject: "",
@@ -72,30 +74,33 @@ export default function NewTicket() {
       }
 
       const newTicketNumber = generateNextTicketNumber(latestTicketNumber);
-      const ticketPayload = {
-        ticket_number: newTicketNumber,
-        subject: form.subject,
-        description: form.description,
-        priority_id: Number(form.priority_id),
-        category_id: Number(form.category_id),
-        department_id: Number(form.department_id),
-        branch_id: Number(form.branch_id),
-        created_by: userData.employee_id,
-        status_id: 1, // Open
-        assigned_to: null,
-      };
+      
+      const formData = new FormData();
+      formData.append("ticket_number", newTicketNumber);
+      formData.append("subject", form.subject);
+      formData.append("description", form.description);
+      formData.append("priority_id", Number(form.priority_id));
+      formData.append("category_id", Number(form.category_id));
+      formData.append("department_id", Number(form.department_id));
+      formData.append("branch_id", Number(form.branch_id));
+      formData.append("created_by", userData.employee_id);
+      formData.append("status_id", 1);
+      
+      if (attachedFile) {
+        formData.append("attachment", attachedFile);
+      }
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/tickets`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(ticketPayload),
+        body: formData,
       });
 
       if (!res.ok) throw new Error("Failed to create ticket");
 
       toast.success(`Ticket ${newTicketNumber} created successfully 🎉`);
       setForm({ subject: "", category_id: "", priority_id: "", department_id: "", branch_id: "", description: "" });
+      setAttachedFile(null);
       setLatestTicketNumber(newTicketNumber);
     } catch (err) {
       toast.error(err.message);
@@ -234,6 +239,55 @@ export default function NewTicket() {
               className="w-full min-h-[180px] px-4 py-3 bg-white border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm font-medium shadow-sm leading-relaxed"
               required
             />
+          </div>
+
+          {/* INLINE DRAG‑AND‑DROP ATTACHMENT AREA */}
+          <div
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                setAttachedFile(e.dataTransfer.files[0]);
+              }
+            }}
+            onClick={() => document.getElementById('newticket-file-input').click()}
+            className={`w-full p-8 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer transition-all ${isDragging ? 'border-blue-500 bg-blue-50/50 scale-[1.01]' : 'border-gray-200 bg-slate-50/50 hover:bg-slate-50 hover:border-gray-300'}`}
+          >
+            <input
+              id="newticket-file-input"
+              type="file"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) setAttachedFile(e.target.files[0]);
+              }}
+              className="hidden"
+              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+            />
+            {!attachedFile ? (
+              <>
+                <Upload size={20} />
+                <p className="text-sm font-semibold text-slate-600 text-center">
+                  Drag & Drop file here, or <span className="text-blue-600">browse</span>
+                </p>
+                <p className="text-xs text-slate-400">Images, PDFs, Docs up to 10MB</p>
+              </>
+            ) : (
+              <div className="w-full flex items-center gap-3 bg-white border border-emerald-100 p-3 rounded-xl shadow-sm">
+                <FileText size={18} className="text-emerald-600" />
+                <div className="flex-1 overflow-hidden">
+                  <p className="text-sm font-semibold truncate" title={attachedFile.name}>{attachedFile.name}</p>
+                  <p className="text-xs text-slate-400">{(attachedFile.size / (1024 * 1024)).toFixed(2)} MB</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setAttachedFile(null); }}
+                  className="text-xs text-red-500 font-semibold px-2 py-1 hover:bg-red-50 rounded-lg transition-all"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
           </div>
 
           {/* SUBMIT BUTTON */}

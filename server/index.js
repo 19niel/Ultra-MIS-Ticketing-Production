@@ -11,6 +11,8 @@ import userRoutes from "./routes/admin/userRoutes.js";
 import ticketRoutes from "./routes/admin/ticketRoutes.js";
 import empTicketRoutes from "./routes/employee/empTicketRoutes.js";
 import reportRoutes from "./routes/admin/reportRoutes.js";
+import knowledgeRoutes from "./routes/admin/knowledgeRoutes.js";
+import empKnowledgeRoutes from "./routes/employee/empKnowledgeRoutes.js";
 
 dotenv.config();
 
@@ -54,6 +56,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/tickets", ticketRoutes);
 app.use("/api/employee/tickets", empTicketRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/knowledge", knowledgeRoutes);
+app.use("/api/employee/knowledge", empKnowledgeRoutes);
 
 // Health check for testing the proxy
 app.get("/api/health", (req, res) => {

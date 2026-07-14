@@ -13,6 +13,7 @@ import AdminNotifications from "./pages/admin/notifications/Notifications"
 import AdminSettings from "./pages/admin/settings/Settings"
 import AdminUsers from "./pages/admin/users/Users"
 import AdminReports from "./pages/admin/reports/Reports"
+import AdminKnowledgeBase from "./pages/admin/knowledge_base/KnowledgeBaseManagement"
 
 // Employee
 import EmployeeLayout from "./pages/employee/EmployeeLayout";
@@ -55,7 +56,7 @@ export default function App() {
           <Route path="settings" index element={<AdminSettings />} />
           <Route path="users" index element={<AdminUsers />} />
           <Route path="reports" index element={<AdminReports />} />
-
+          <Route path="kb" index element={<AdminKnowledgeBase />} />
         </Route>
 
 

@@ -199,8 +199,11 @@ export const getEmployeeDashboardStats = async (req, res) => {
 // Serve attachment file for a ticket
 export const getTicketAttachment = async (req, res) => {
   const { ticket_id } = req.params;
-  // With :filename* named wildcard, Express stores the value in req.params.filename
-  const filename = req.params.filename;
+  // Filename is passed as a query param: ?file=actualFileName.ext
+  const filename = req.query.file;
+  if (!filename) {
+    return res.status(400).json({ message: "Missing file query parameter" });
+  }
   try {
     const [ticketRows] = await db.query(
       `SELECT ticket_number FROM tickets WHERE ticket_id = ?`,

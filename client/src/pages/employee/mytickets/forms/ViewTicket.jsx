@@ -246,44 +246,37 @@ export default function ViewTicket({ ticket, onClose }) {
               <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap font-medium">{displayDescription}</p>
             </section>
 
-            {ticket.attachment && (
-              <section className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm mt-4">
-                <h4 className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2"><FileText size={14} /> Attachment</h4>
-                {/* Extract just the filename for the URL */}
-            {(() => {
+            {ticket.attachment && (() => {
               const attachmentFile = ticket.attachment?.split('/').pop();
+              const attachmentUrl = `${import.meta.env.VITE_API_URL}/api/employee/tickets/${ticket.ticket_id}/attachment?file=${encodeURIComponent(attachmentFile)}`;
               return (
-                <>
-                  <a href={`${import.meta.env.VITE_API_URL}/api/employee/tickets/${ticket.ticket_id}/attachment/${attachmentFile}`} target="_blank" className="text-blue-600 underline">
-                    {ticket.attachment}
+                <section className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm mt-4">
+                  <h4 className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <FileText size={14} /> Attachment
+                  </h4>
+                  {/* Download link */}
+                  <a href={attachmentUrl} target="_blank" rel="noreferrer" className="text-blue-600 underline text-sm break-all">
+                    {attachmentFile}
                   </a>
-                </>
+                  {/* Inline preview for images */}
+                  {/(png|jpe?g|gif|webp)$/i.test(attachmentFile) && (
+                    <img
+                      src={attachmentUrl}
+                      alt="Attachment preview"
+                      className="mt-3 max-h-64 object-contain rounded-md border"
+                    />
+                  )}
+                  {/* Inline preview for PDFs */}
+                  {attachmentFile?.toLowerCase().endsWith('.pdf') && (
+                    <embed
+                      src={attachmentUrl}
+                      type="application/pdf"
+                      className="mt-3 w-full h-64 rounded-md border"
+                    />
+                  )}
+                </section>
               );
             })()}
-                {/* Preview */}
-                {(() => {
-              const attachmentFile = ticket.attachment?.split('/').pop();
-              if (/(png|jpe?g|gif|webp)$/i.test(attachmentFile)) {
-                return (
-                  <img
-                    src={`${import.meta.env.VITE_API_URL}/api/employee/tickets/${ticket.ticket_id}/attachment/${attachmentFile}`}
-                    alt="Attachment preview"
-                    className="mt-3 max-h-64 object-contain rounded-md border"
-                  />
-                );
-              } else if (attachmentFile?.toLowerCase().endsWith('.pdf')) {
-                return (
-                  <embed
-                    src={`${import.meta.env.VITE_API_URL}/api/employee/tickets/${ticket.ticket_id}/attachment/${attachmentFile}`}
-                    type="application/pdf"
-                    className="mt-3 w-full h-64 rounded-md border"
-                  />
-                );
-              }
-              return null;
-            })()}
-              </section>
-            )}
 
             <section className="space-y-3">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest block">Details</label>

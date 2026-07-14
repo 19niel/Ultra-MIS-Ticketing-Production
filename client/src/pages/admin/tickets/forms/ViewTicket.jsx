@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import {
   X, Send, Clock, User, UserCog, Tag, MessageSquare,
-  Info, CheckCircle2, UserPlus, AlertCircle, Building2, MapPin, Edit3, XCircle, PlayCircle
+  Info, CheckCircle2, UserPlus, AlertCircle, Building2, MapPin, Edit3, XCircle, PlayCircle, FileText
 } from "lucide-react";
 import { STATUS_MAP, PRIORITY_MAP, STATUS_COLOR, PRIORITY_COLOR, CATEGORY_MAP } from "../../../../mapping/ticketMapping";
 import { DEPARTMENT_MAP, BRANCH_MAP } from "../../../../mapping/userDetailsMapping";
@@ -440,6 +440,42 @@ export default function ViewTicket({ ticket, onClose, userRole }) {
               <h4 className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2"><Info size={14} /> Description</h4>
               <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap font-medium">{displayDescription}</p>
             </section>
+
+
+
+            {/* 📎 ATTACHMENT DISPLAY SEGMENT (COPIED FROM EMPLOYEE VIEW) */}
+            {ticket.attachment && (() => {
+              const attachmentFile = ticket.attachment?.split('/').pop();
+              const attachmentUrl = `${import.meta.env.VITE_API_URL}/api/tickets/${ticket.ticket_id}/attachment?file=${encodeURIComponent(attachmentFile)}`;
+              return (
+                <section className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm mt-4">
+                  <h4 className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
+                    <FileText size={14} /> Attachment
+                  </h4>
+                  {/* Download link */}
+                  <a href={attachmentUrl} target="_blank" rel="noreferrer" className="text-blue-600 underline text-sm break-all">
+                    {attachmentFile}
+                  </a>
+                  {/* Inline preview for images */}
+                  {/(png|jpe?g|gif|webp)$/i.test(attachmentFile) && (
+                    <img
+                      src={attachmentUrl}
+                      alt="Attachment preview"
+                      className="mt-3 max-h-64 object-contain rounded-md border"
+                    />
+                  )}
+                  {/* Inline preview for PDFs */}
+                  {attachmentFile?.toLowerCase().endsWith('.pdf') && (
+                    <embed
+                      src={attachmentUrl}
+                      type="application/pdf"
+                      className="mt-3 w-full h-64 rounded-md border"
+                    />
+                  )}
+                </section>
+              );
+            })()}
+
 
             <section className="space-y-3">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest block">Details</label>
