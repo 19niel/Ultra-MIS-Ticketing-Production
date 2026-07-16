@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { User, Lock, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { User, Lock, ArrowLeft, CheckCircle2, Mail, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState(1); // 1: Verify Employee ID, 2: Reset Password
   const [empId, setEmpId] = useState("");
+  const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [firstName, setFirstName] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleVerify = async (e) => {
@@ -20,13 +23,13 @@ export default function ForgotPasswordPage() {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/verify-emp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emp_id: empId }),
+        body: JSON.stringify({ emp_id: empId, email }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.message || "We couldn't find an account with that Employee ID. Please try again.");
+        toast.error(data.message || "Employee ID or Email Address is incorrect.");
         setLoading(false);
         return;
       }
@@ -63,7 +66,7 @@ export default function ForgotPasswordPage() {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emp_id: empId, password: newPassword }),
+        body: JSON.stringify({ emp_id: empId, email, password: newPassword }),
       });
 
       const data = await res.json();
@@ -126,6 +129,21 @@ export default function ForgotPasswordPage() {
               </div>
             </div>
 
+            <div>
+              <label className="block mb-1 text-sm font-medium text-gray-900">Registered Email Address</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="email"
+                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  placeholder="Enter your Email Address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -154,13 +172,20 @@ export default function ForgotPasswordPage() {
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
-                  type="password"
-                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  type={showNewPassword ? "text" : "password"}
+                  className="w-full pl-10 pr-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
                   placeholder="Enter new password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                 />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               <p className="text-xs text-gray-500 mt-1">
                 Must be at least 6 characters long.
@@ -172,13 +197,20 @@ export default function ForgotPasswordPage() {
               <div className="relative">
                 <CheckCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
-                  type="password"
-                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  type={showConfirmPassword ? "text" : "password"}
+                  className="w-full pl-10 pr-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
                   placeholder="Confirm new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                 />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               <p className="text-xs text-gray-500 mt-1">
                 Make sure this matches the password above.

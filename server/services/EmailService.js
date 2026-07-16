@@ -36,3 +36,15 @@ export const sendEmail = async ({
     console.error("Email error:", error);
   }
 };
+
+import { EmailPasswordChanged } from "./EmailTemplates.js";
+
+export const sendPasswordChangedEmail = async ({ user, maskedPassword }) => {
+  const htmlContent = EmailPasswordChanged(user, maskedPassword);
+
+  await sendEmail({
+    to: user.email,
+    subject: "Password Successfully Changed",
+    html: htmlContent,
+  });
+};

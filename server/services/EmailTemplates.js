@@ -174,3 +174,62 @@ export const EmailCloseTicket = (ticket) => {
   </div>
   `;
 };
+
+export const EmailPasswordChanged = (user, maskedPassword) => {
+  return `
+  <div style="background-color: #f8fafc; padding: 50px 20px; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #1e293b;">
+    <div style="max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+        
+        <div style="background-color: #0f172a; padding: 12px 30px;">
+          <span style="color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
+            MIS Ticketing System
+          </span>
+        </div>
+
+        <div style="padding: 40px 30px;">
+          <h1 style="margin: 0 0 10px 0; font-size: 22px; font-weight: 800; color: #0f172a;">
+            Password Successfully Changed
+          </h1>
+
+          <p style="margin: 20px 0 0 0; color: #475569; font-size: 15px; line-height: 1.6;">
+            Hello <strong>${user.first_name}</strong>,
+          </p>
+          
+          <p style="margin: 10px 0 0 0; color: #475569; font-size: 15px; line-height: 1.6;">
+            This email confirms that your account password has been successfully changed.
+          </p>
+
+          <p style="margin: 10px 0 0 0; color: #475569; font-size: 15px; line-height: 1.6;">
+            For your security, your password is partially hidden.
+          </p>
+
+          <div style="margin: 25px 0; padding: 20px; background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; text-align: center;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:8px; letter-spacing: 0.5px;">
+              New Password
+            </label>
+            <div style="font-size: 20px; color: #0f172a; font-weight: 700; letter-spacing: 2px;">
+              ${maskedPassword}
+            </div>
+          </div>
+
+          <div style="margin: 30px 0 0 0; padding: 15px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 4px;">
+            <p style="margin: 0; color: #b91c1c; font-size: 14px; font-weight: 500;">
+              If you did not perform this password change, please contact the IT Department immediately.
+            </p>
+          </div>
+
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:30px;">
+        <p style="font-size:12px; color:#94a3b8; margin:0;">
+          UBIX Helpdesk System &bull; 2026 &bull; Automated Notification
+        </p>
+        <p style="font-size: 11px; color: #cbd5e1; margin-top: 5px;">
+          This is an automated email. Please do not reply.
+        </p>
+      </div>
+    </div>
+  </div>
+  `;
+};

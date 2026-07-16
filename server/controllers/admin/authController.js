@@ -1,5 +1,7 @@
 import { db } from "../../db.js";
 import bcrypt from "bcryptjs";
+import { AuditService } from "../../services/AuditService.js";
+import { sendPasswordChangedEmail } from "../../services/EmailService.js";
 
 // Login controller
 export const login = async (req, res) => {
@@ -93,17 +95,17 @@ export const logout = (req, res) => {
 
 // Verify Employee ID for password reset
 export const verifyEmp = async (req, res) => {
-  const { emp_id } = req.body;
+  const { emp_id, email } = req.body;
 
-  if (!emp_id) {
-    return res.status(400).json({ message: "Employee ID is required" });
+  if (!emp_id || !email) {
+    return res.status(400).json({ message: "Employee ID and Email are required" });
   }
 
   try {
-    const [rows] = await db.query("SELECT * FROM users WHERE employee_id = ?", [emp_id]);
+    const [rows] = await db.query("SELECT * FROM users WHERE employee_id = ? AND email = ?", [emp_id, email]);
 
     if (rows.length === 0) {
-      return res.status(404).json({ message: "Employee ID not found" });
+      return res.status(404).json({ message: "Employee ID or Email Address is incorrect." });
     }
 
     res.json({ message: "Employee verified", user: { first_name: rows[0].first_name } });
@@ -115,21 +117,42 @@ export const verifyEmp = async (req, res) => {
 
 // Reset Password
 export const resetPassword = async (req, res) => {
-  const { emp_id, password } = req.body;
+  const { emp_id, email, password } = req.body;
 
-  if (!emp_id || !password) {
-    return res.status(400).json({ message: "Employee ID and new password are required" });
+  if (!emp_id || !email || !password) {
+    return res.status(400).json({ message: "Employee ID, Email, and new password are required" });
   }
 
   try {
+    // 1. Verify user exists
+    const [rows] = await db.query("SELECT * FROM users WHERE employee_id = ? AND email = ?", [emp_id, email]);
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Employee ID or Email Address is incorrect." });
+    }
+    const user = rows[0];
+
+    // 2. Hash new password
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    const [result] = await db.query("UPDATE users SET password_hash = ? WHERE employee_id = ?", [hashedPassword, emp_id]);
+    // 3. Update database
+    await db.query("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE employee_id = ? AND email = ?", [hashedPassword, emp_id, email]);
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Employee ID not found" });
-    }
+    // 4. Audit Log
+    await AuditService.logAudit({
+      user_id: user.user_id,
+      employee_id: user.employee_id,
+      email: user.email,
+      action: "Password Reset",
+      ip_address: req.ip || req.connection.remoteAddress,
+      user_agent: req.headers["user-agent"]
+    });
+
+    // 5. Mask Password and Send Email
+    const maskedPassword = password.charAt(0) + "*".repeat(password.length - 1);
+    
+    // Fire and forget email sending so it doesn't block response
+    sendPasswordChangedEmail({ user, maskedPassword }).catch(err => console.error("Email send error:", err));
 
     res.json({ message: "Password reset successfully" });
   } catch (err) {
