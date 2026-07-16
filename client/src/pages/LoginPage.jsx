@@ -39,8 +39,8 @@ export default function LoginPage() {
             data.user.role_id === 1
               ? "admin"
               : data.user.role_id === 2
-              ? "tech_support"
-              : "employee",
+                ? "tech_support"
+                : "employee",
         })
       );
 
@@ -103,12 +103,11 @@ export default function LoginPage() {
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="block text-sm font-medium">Password</label>
-              <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">
-                Forgot Password?
-              </Link>
             </div>
+
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+
               <input
                 type="password"
                 className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -117,14 +116,16 @@ export default function LoginPage() {
                 required
               />
             </div>
+            <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">
+              Forgot Password?
+            </Link>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className={`w-full p-2 rounded font-bold text-white transition ${
-              loading ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
-            }`}
+            className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
+              }`}
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
