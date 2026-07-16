@@ -1,4 +1,5 @@
 import { db } from "../../db.js";
+import bcrypt from "bcryptjs";
 
 // Login controller
 export const login = async (req, res) => {
@@ -88,4 +89,51 @@ export const me = (req, res) => {
 export const logout = (req, res) => {
   res.clearCookie("session");
   res.json({ message: "Logged out" });
+};
+
+// Verify Employee ID for password reset
+export const verifyEmp = async (req, res) => {
+  const { emp_id } = req.body;
+
+  if (!emp_id) {
+    return res.status(400).json({ message: "Employee ID is required" });
+  }
+
+  try {
+    const [rows] = await db.query("SELECT * FROM users WHERE employee_id = ?", [emp_id]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Employee ID not found" });
+    }
+
+    res.json({ message: "Employee verified", user: { first_name: rows[0].first_name } });
+  } catch (err) {
+    console.error("Error verifying employee:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Reset Password
+export const resetPassword = async (req, res) => {
+  const { emp_id, password } = req.body;
+
+  if (!emp_id || !password) {
+    return res.status(400).json({ message: "Employee ID and new password are required" });
+  }
+
+  try {
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+    const [result] = await db.query("UPDATE users SET password_hash = ? WHERE employee_id = ?", [hashedPassword, emp_id]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Employee ID not found" });
+    }
+
+    res.json({ message: "Password reset successfully" });
+  } catch (err) {
+    console.error("Error resetting password:", err);
+    res.status(500).json({ message: "Server error" });
+  }
 };

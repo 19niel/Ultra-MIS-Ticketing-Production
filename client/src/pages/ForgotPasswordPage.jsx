@@ -1,0 +1,233 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { User, Lock, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+
+export default function ForgotPasswordPage() {
+  const [step, setStep] = useState(1); // 1: Verify Employee ID, 2: Reset Password
+  const [empId, setEmpId] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const navigate = useNavigate();
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/verify-emp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emp_id: empId }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.message || "We couldn't find an account with that Employee ID. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      setFirstName(data.user.first_name);
+      toast.success(`Awesome! We found your account, ${data.user.first_name}.`, {
+        className: "bg-indigo-600 text-white p-6 border-none",
+      });
+      setStep(2);
+    } catch (err) {
+      console.error(err);
+      toast.error("Connection error. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+
+    if (newPassword !== confirmPassword) {
+      toast.error("Those passwords don't quite match! Let's try that again.");
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      toast.warning("Password should be at least 6 characters long.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emp_id: empId, password: newPassword }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.message || "Failed to reset password. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      toast.success("Password reset successfully! You can now log in.", {
+        className: "bg-emerald-600 text-white p-6 border-none",
+      });
+
+      // Navigate to login after a short delay
+      setTimeout(() => navigate("/"), 2000);
+    } catch (err) {
+      console.error(err);
+      toast.error("Connection error. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+      <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg relative z-10 transition-all duration-500">
+        <Link to="/" className="inline-flex items-center text-blue-600 hover:underline mb-4 text-sm font-medium">
+          <ArrowLeft className="w-4 h-4 mr-1" />
+          Back to Login
+        </Link>
+        <div className="text-center mb-6">
+          <img
+            src={`${import.meta.env.BASE_URL}/img/UBIX_LOGO.png`}
+            alt="Company Logo"
+            className="mx-auto w-32 h-32 object-contain mb-2"
+          />
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+            Forgot Password?
+          </h1>
+          <p className="text-gray-600 mt-2 text-sm">
+            {step === 1 ? "Let's get you back into your account." : `Hi ${firstName}, enter your new password below.`}
+          </p>
+        </div>
+
+        {step === 1 && (
+          <form onSubmit={handleVerify} className="space-y-4 animate-fade-in">
+            <div>
+              <label className="block mb-1 text-sm font-medium text-gray-900">Employee ID</label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  placeholder="Enter your Employee ID"
+                  value={empId}
+                  onChange={(e) => setEmpId(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 shadow-sm"
+                }`}
+            >
+              {loading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Scanning...
+                </span>
+              ) : (
+                "Verify Account"
+              )}
+            </button>
+          </form>
+        )}
+
+        {step === 2 && (
+          <form onSubmit={handleReset} className="space-y-4 animate-fade-in-up">
+            <div>
+              <label className="block mb-1 text-sm font-medium text-gray-900">New Password</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="password"
+                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Must be at least 6 characters long.
+              </p>
+            </div>
+
+            <div>
+              <label className="block mb-1 text-sm font-medium text-gray-900">Confirm Password</label>
+              <div className="relative">
+                <CheckCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="password"
+                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Make sure this matches the password above.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 shadow-sm"
+                }`}
+            >
+              {loading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Updating...
+                </span>
+              ) : (
+                "Reset Password"
+              )}
+            </button>
+          </form>
+        )}
+
+        <h3 className="text-xs text-gray-400 mt-8 text-center">
+          Powered by U-BIX Corporation MIS Department
+        </h3>
+      </div>
+
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @keyframes fade-in {
+          0% { opacity: 0; transform: translateY(-10px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+          animation: fade-in 0.4s ease-out forwards;
+        }
+        @keyframes fade-in-up {
+          0% { opacity: 0; transform: translateY(20px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+          animation: fade-in-up 0.5s ease-out forwards;
+        }
+      `}} />
+    </div>
+  );
+}
