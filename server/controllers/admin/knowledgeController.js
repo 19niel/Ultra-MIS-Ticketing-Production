@@ -24,6 +24,9 @@ export const createKnowledgeDoc = async (req, res) => {
             [title, description || null, category || null, tags || null, req.file.originalname, filePath, status || 'Published', order, created_by || null]
         );
 
+        const io = req.app.get("io");
+        if (io) io.emit("knowledge:updated");
+
         res.status(201).json({ success: true, message: "Document created successfully", id: result.insertId });
     } catch (error) {
         console.error("Error creating document:", error);
@@ -82,6 +85,9 @@ export const updateKnowledgeDoc = async (req, res) => {
             [title, description || null, category || null, tags || null, originalName, filePath, status || 'Published', order, id]
         );
 
+        const io = req.app.get("io");
+        if (io) io.emit("knowledge:updated");
+
         res.json({ success: true, message: "Document updated successfully" });
     } catch (error) {
         console.error("Error updating document:", error);
@@ -109,6 +115,9 @@ export const deleteKnowledgeDoc = async (req, res) => {
 
         await db.query("DELETE FROM knowledge_base WHERE id = ?", [id]);
 
+        const io = req.app.get("io");
+        if (io) io.emit("knowledge:updated");
+
         res.json({ success: true, message: "Document deleted successfully" });
     } catch (error) {
         console.error("Error deleting document:", error);
@@ -131,6 +140,9 @@ export const reorderKnowledgeDocs = async (req, res) => {
         });
 
         await Promise.all(queries);
+
+        const io = req.app.get("io");
+        if (io) io.emit("knowledge:updated");
 
         res.json({ success: true, message: "Order updated successfully" });
     } catch (error) {

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { User, Lock } from "lucide-react";
-
-import { toast } from "sonner"; // 1. Import toast
+import { User, Lock, Loader2, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -25,7 +24,6 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        // 2. Error Toast
         toast.error(data.message || "Login failed. Please check your credentials.");
         setLoading(false);
         return;
@@ -39,25 +37,21 @@ export default function LoginPage() {
             data.user.role_id === 1
               ? "admin"
               : data.user.role_id === 2
-                ? "tech_support"
-                : "employee",
+              ? "tech_support"
+              : "employee",
         })
       );
 
-      // 3. Success Toast
-      toast.success(`You Have Logged In Successfully, ${data.user.first_name}!`, {
-        className: "bg-blue-600 text-white p-6 border-none",
+      toast.success(`Welcome back, ${data.user.first_name}!`, {
+        description: "Redirecting to your workspace...",
       });
 
-      // Redirect based on role
       switch (data.user.role_id) {
-        case 1: // Admin
+        case 1:
+        case 2:
           navigate("/admin");
           break;
-        case 2: // Tech Support
-          navigate("/admin");
-          break;
-        case 3: // Employee
+        case 3:
           navigate("/employee");
           break;
         default:
@@ -65,33 +59,40 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error(err);
-      // 4. Server Error Toast
       toast.error("Connection error. Is the server running?");
     } finally {
       setLoading(false);
     }
   };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg">
-        <h1 className="text-2xl font-bold mb-6 text-center">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
+      <div className="w-full max-w-[400px] bg-white border border-slate-200/80 rounded-3xl shadow-xl shadow-slate-900/5 p-8 animate-fade-in-up">
+        <div className="text-center mb-8">
           <img
             src={`${import.meta.env.BASE_URL}/img/UBIX_LOGO.png`}
             alt="Company Logo"
-            className="mx-auto w-40 h-40 object-contain"
+            className="mx-auto w-28 h-28 object-contain mb-3"
           />
-          Ticketing Help Desk
-        </h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Ubix Help Desk
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Sign in to your ticketing workspace
+          </p>
+        </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
-          {/* Email */}
           <div>
-            <label className="block mb-1 text-sm font-medium">Email</label>
+            <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              Email
+            </label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="email"
-                className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="name@ubix.com.ph"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -99,50 +100,59 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Password */}
           <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium">Password</label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                Forgot password?
+              </Link>
             </div>
-
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="password"
-                className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="••••••••"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
-            <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">
-              Forgot Password?
-            </Link>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"
-              }`}
+            className="w-full mt-2 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer active:scale-[0.99]"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Signing in...
+              </>
+            ) : (
+              <>
+                Sign in
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-blue-600 font-bold hover:underline">
-              Create an Account
-            </Link>
-          </p>
-        </div>
-
-        <h3 className="text-xs text-gray-400 mt-6 text-right">
-          Powered by U-BIX Corporation MIS Department
-        </h3>
+        <p className="mt-6 text-center text-xs text-slate-500">
+          Don&apos;t have an account?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-slate-900 hover:underline"
+          >
+            Register
+          </Link>
+        </p>
       </div>
     </div>
   );

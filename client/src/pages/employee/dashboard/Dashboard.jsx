@@ -65,14 +65,22 @@ const EmployeeDashboard = () => {
         if (currentEmpId) fetchEmployeeStats(currentEmpId);
       };
 
+      socket.on("ticket:new", handleSocketRefresh);
+      socket.on("ticket:accepted", handleSocketRefresh);
+      socket.on("ticket:deleted", handleSocketRefresh);
       socket.on("ticket:statusUpdated", handleSocketRefresh);
+      socket.on("ticket:priorityUpdated", handleSocketRefresh);
+      socket.on("ticket:assigneeUpdated", handleSocketRefresh);
       socket.on("ticket:updated", handleSocketRefresh);
-      socket.on("newTicket", handleSocketRefresh);
 
       return () => {
+        socket.off("ticket:new", handleSocketRefresh);
+        socket.off("ticket:accepted", handleSocketRefresh);
+        socket.off("ticket:deleted", handleSocketRefresh);
         socket.off("ticket:statusUpdated", handleSocketRefresh);
+        socket.off("ticket:priorityUpdated", handleSocketRefresh);
+        socket.off("ticket:assigneeUpdated", handleSocketRefresh);
         socket.off("ticket:updated", handleSocketRefresh);
-        socket.off("newTicket", handleSocketRefresh);
       };
     }
   }, [fetchEmployeeStats]);

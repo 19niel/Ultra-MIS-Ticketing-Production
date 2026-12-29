@@ -13,6 +13,7 @@ import empTicketRoutes from "./routes/employee/empTicketRoutes.js";
 import reportRoutes from "./routes/admin/reportRoutes.js";
 import knowledgeRoutes from "./routes/admin/knowledgeRoutes.js";
 import empKnowledgeRoutes from "./routes/employee/empKnowledgeRoutes.js";
+import customizeRoutes from "./routes/admin/customizeRoutes.js";
 
 dotenv.config();
 
@@ -22,10 +23,10 @@ const server = http.createServer(app);
 // 🔌 Socket.IO setup
 // Added the XAMPP IP and Localhost to allowed origins
 const io = new Server(server, {
-  path: "/MIS-Ticketing/socket.io", // Add this line
+  path: "/mis-ticketing/socket.io", // Add this line
   cors: {
-    // prod origin: ["http://localhost", "http://127.0.0.1", "http://192.168.3.12"],
-    origin: "http://localhost:5173",
+    origin: ["http://localhost", "http://127.0.0.1", "http://192.168.3.12", "http://localhost:5173"],
+    //origin: "http://localhost:5173",
     methods: ["GET", "POST"],
     credentials: true,
   },
@@ -36,8 +37,8 @@ app.set("io", io);
 // 🔒 CORS Configuration
 // This allows your React app running on Apache (Port 80) to talk to this Express server
 app.use(cors({
-  // prod origin: ["http://localhost", "http://127.0.0.1", "http://192.168.3.12"], 
-  origin: "http://localhost:5173",
+  origin: ["http://localhost", "http://127.0.0.1", "http://192.168.3.12", "http://localhost:5173"],
+  //origin: "http://localhost:5173",
 
   credentials: true
 }));
@@ -58,6 +59,7 @@ app.use("/api/employee/tickets", empTicketRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/knowledge", knowledgeRoutes);
 app.use("/api/employee/knowledge", empKnowledgeRoutes);
+app.use("/api/customize", customizeRoutes);
 
 // Health check for testing the proxy
 app.get("/api/health", (req, res) => {

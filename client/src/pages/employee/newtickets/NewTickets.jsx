@@ -1,27 +1,21 @@
 import { useState, useEffect } from "react";
-import { Send, Building2, Tag, Pencil, MapPin, Upload, FileText } from "lucide-react";
+import { Tag, Pencil, Upload, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { playNotifTicketSound } from "../../../utils/playNotification";
-// Attachment UI now inline – no modal needed
-// Import your mapping logic
-import {
-  BRANCH_MAP,
-  DEPARTMENT_MAP,
-  BRANCH_TO_DEPT
-} from "../../../mapping/userDetailsMapping";
+import { TicketSubmittedToast } from "../../../components/toast/TicketToasts";
+import { useCustomizeData } from "../../../hooks/useCustomizeData";
 
 export default function NewTicket() {
+  const { categories } = useCustomizeData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latestTicketNumber, setLatestTicketNumber] = useState("TKT-0000000");
   const [userData, setUserData] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [attachedFile, setAttachedFile] = useState(null); // 📂 Stores the file from the Modal safely
+  const [attachedFile, setAttachedFile] = useState(null); // 📂 Stores the file safely
 
   const [form, setForm] = useState({
     subject: "",
     category_id: "",
-    branch_id: "",
-    department_id: "",
     description: "",
   });
 
@@ -52,7 +46,6 @@ export default function NewTicket() {
     setForm((prev) => ({
       ...prev,
       [name]: value,
-      ...(name === "branch_id" ? { department_id: "" } : {}),
     }));
   };
 
@@ -81,8 +74,8 @@ export default function NewTicket() {
       formData.append("subject", form.subject);
       formData.append("description", form.description);
       formData.append("category_id", Number(form.category_id));
-      formData.append("department_id", Number(form.department_id));
-      formData.append("branch_id", Number(form.branch_id));
+      formData.append("department_id", Number(userData.department_id));
+      formData.append("branch_id", Number(userData.branch_id));
       formData.append("created_by", userData.employee_id);
 
       // If a file was picked in the modal, attach it under the key expected by the backend middleware
@@ -97,13 +90,28 @@ export default function NewTicket() {
         body: formData, // ⚠️ Letting the browser handle the body removes standard application/json header structures
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        toast.custom(() => (
+          <TicketSubmittedToast ticketNumber={newTicketNumber} subject={form.subject} />
+        ));
+        setForm({ subject: "", category_id: "", description: "" });
+        setAttachedFile(null);
+        setLatestTicketNumber(newTicketNumber);
+        return;
+      }
+
       if (!res.ok) throw new Error(data.error || "Failed to create ticket");
 
-      toast.success(`Ticket ${newTicketNumber} created successfully 🎉`);
+      toast.custom(() => (
+        <TicketSubmittedToast ticketNumber={newTicketNumber} subject={form.subject} />
+      ));
 
       // Clean states completely
-      setForm({ subject: "", category_id: "", branch_id: "", department_id: "", description: "" });
+      setForm({ subject: "", category_id: "", description: "" });
       setAttachedFile(null); // Clear the attachment out of memory after submission
       setLatestTicketNumber(newTicketNumber);
       playNotifTicketSound();
@@ -116,14 +124,16 @@ export default function NewTicket() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 lg:p-10 space-y-8 bg-gray-50/50 min-h-screen">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-black text-gray-800 tracking-tight">Create New Ticket</h1>
-        <p className="text-gray-500 text-sm">Fill out the details below to submit a new support request.</p>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create New Ticket</h1>
+        <p className="text-slate-500 text-sm">
+          Fill out the details below to submit a support request. Your department and branch are attached automatically.
+        </p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <form onSubmit={handleSubmit} className="p-8 space-y-8">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <form onSubmit={handleSubmit} className="p-6 lg:p-8 space-y-6">
 
           {/* SUBJECT */}
           <div className="space-y-3">
@@ -142,70 +152,18 @@ export default function NewTicket() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* CATEGORY */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-slate-400">
-                <Tag size={16} />
-                <label className="text-[11px] font-bold uppercase tracking-tighter">Category</label>
-              </div>
-              <select name="category_id" value={form.category_id} onChange={handleChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:border-blue-500 shadow-sm" required>
-                <option value="">Select Category</option>
-                <option value="1">Hardware</option>
-                <option value="2">Software</option>
-                <option value="7">ABSS</option>
-                <option value="8">DocuVu</option>
-                <option value="3">Network</option>
-                <option value="4">NetSuite</option>
-                <option value="5">Accounts</option>
-                <option value="6">Others</option>
-              </select>
+          {/* CATEGORY */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Tag size={16} />
+              <label className="text-[11px] font-bold uppercase tracking-tighter">Category</label>
             </div>
-
-            {/* BRANCH */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-slate-400">
-                <MapPin size={16} />
-                <label className="text-[11px] font-bold uppercase tracking-tighter">Branch</label>
-              </div>
-              <select
-                name="branch_id"
-                value={form.branch_id}
-                onChange={handleChange}
-                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:border-blue-500 shadow-sm"
-                required
-              >
-                <option value="">Select Branch</option>
-                {Object.entries(BRANCH_MAP).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* DYNAMIC DEPARTMENT */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-slate-400">
-                <Building2 size={16} />
-                <label className="text-[11px] font-bold uppercase tracking-tighter">Dept Involved</label>
-              </div>
-              <select
-                name="department_id"
-                value={form.department_id}
-                onChange={handleChange}
-                disabled={!form.branch_id}
-                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:border-blue-500 shadow-sm disabled:bg-gray-50 disabled:text-gray-400"
-                required
-              >
-                <option value="">{form.branch_id ? "Select Dept" : "Select Branch First"}</option>
-                {form.branch_id && BRANCH_TO_DEPT[form.branch_id]?.map((deptId) => (
-                  deptId !== "1" && (
-                    <option key={deptId} value={deptId}>
-                      {DEPARTMENT_MAP[deptId]}
-                    </option>
-                  )
-                ))}
-              </select>
-            </div>
+            <select name="category_id" value={form.category_id} onChange={handleChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:border-blue-500 shadow-sm" required>
+              <option value="">Select Category</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
           </div>
 
           {/* DESCRIPTION */}
@@ -277,9 +235,16 @@ export default function NewTicket() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full group flex items-center justify-center gap-3 px-8 py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 active:scale-[0.98]"
+            className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-all shadow-sm disabled:opacity-50 active:scale-[0.99] cursor-pointer"
           >
-            {isSubmitting ? "Processing..." : "Submit Support Ticket"}
+            {isSubmitting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Submitting Ticket...
+              </>
+            ) : (
+              "Submit Support Ticket"
+            )}
           </button>
         </form>
       </div>

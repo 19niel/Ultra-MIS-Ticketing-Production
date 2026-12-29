@@ -40,18 +40,23 @@ const AdminDashboard = () => {
 
     if (socket) {
       const handleRefresh = () => fetchStats();
+      const handleStatsUpdate = (updatedStats) => setStats(updatedStats);
       socket.on("ticket:new", handleRefresh);
+      socket.on("ticket:accepted", handleRefresh);
+      socket.on("ticket:deleted", handleRefresh);
       socket.on("ticket:statusUpdated", handleRefresh);
       socket.on("ticket:priorityUpdated", handleRefresh);
       socket.on("ticket:assigneeUpdated", handleRefresh);
-      socket.on("ticket:statsUpdated", (updatedStats) => setStats(updatedStats));
+      socket.on("ticket:statsUpdated", handleStatsUpdate);
 
       return () => {
         socket.off("ticket:new", handleRefresh);
+        socket.off("ticket:accepted", handleRefresh);
+        socket.off("ticket:deleted", handleRefresh);
         socket.off("ticket:statusUpdated", handleRefresh);
         socket.off("ticket:priorityUpdated", handleRefresh);
         socket.off("ticket:assigneeUpdated", handleRefresh);
-        socket.off("ticket:statsUpdated");
+        socket.off("ticket:statsUpdated", handleStatsUpdate);
       };
     }
   }, [fetchStats]);

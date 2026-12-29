@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Settings, ChevronDown, LogOut } from "lucide-react";
+import { Settings, ChevronDown, LogOut, User } from "lucide-react";
+import { toast } from "sonner";
 
 export default function Header({ role = "admin" }) {
   const navigate = useNavigate();
@@ -8,14 +9,15 @@ export default function Header({ role = "admin" }) {
   const [username, setUsername] = useState("User");
   const [initials, setInitials] = useState("US");
   const [employeeId, setEmployeeId] = useState("");
-  const [position, setPosition] = useState(""); // fixed typo: postion -> position
+  const [position, setPosition] = useState("");
+  const menuRef = useRef(null);
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/me`, {
           method: "GET",
-          credentials: "include", // important: sends cookie
+          credentials: "include",
         });
 
         if (!res.ok) return;
@@ -29,9 +31,8 @@ export default function Header({ role = "admin" }) {
           const fullName = `${firstName} ${lastName}`.trim();
           setUsername(fullName || "User");
           setEmployeeId(user.employee_id || "");
-          setPosition(user.position || ""); // ensure position exists in backend
+          setPosition(user.position || "");
 
-          // Calculate initials
           const names = fullName.split(" ");
           const firstInitial = names[0]?.[0] || "U";
           const lastInitial = names[1]?.[0] || "";
@@ -45,9 +46,19 @@ export default function Header({ role = "admin" }) {
     fetchUser();
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const handleLogout = async () => {
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/auth/logout`, {
+      await fetch(`${import.meta.env.VITE_API_URL}/api/auth/logout`, {
         method: "POST",
         credentials: "include",
       });
@@ -55,87 +66,99 @@ export default function Header({ role = "admin" }) {
       console.error("Logout failed", err);
     }
 
+    sessionStorage.removeItem("user");
+    toast.info("Signed out successfully");
     navigate("/", { replace: true });
   };
 
   const basePath = `/${role}`;
 
   return (
-    <header className="border-b bg-white sticky top-0 z-50">
-      <div className="w-full px-6 py-1 flex items-center justify-between">
+    <header className="h-16 border-b border-slate-200/80 bg-white/85 backdrop-blur-md sticky top-0 z-40">
+      <div className="h-full w-full px-6 flex items-center justify-between">
         {/* Left */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100 font-bold text-blue-600">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 font-semibold text-xs text-slate-700 shrink-0">
             {initials}
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-gray-800">
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold text-slate-900 truncate leading-tight">
               {employeeId || "Employee"}
             </h1>
-            <p className="text-xs text-gray-500 capitalize">
-              {role} Dashboard {position ? `• ${position}` : ""}
+            <p className="text-xs text-slate-400 capitalize truncate">
+              {role} Portal{position ? ` · ${position}` : ""}
             </p>
           </div>
         </div>
 
         {/* Right */}
-        <div className="flex items-center gap-3 relative">
-          {/* <button
-            className="p-2 rounded hover:bg-gray-100"
-            onClick={() => navigate(`${basePath}/notifications`)}
-          >
-            <Bell className="w-5 h-5" />
-          </button> */}
-
+        <div className="flex items-center gap-2">
           <button
-            className="p-2 rounded hover:bg-gray-100"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
             onClick={() => navigate(`${basePath}/settings`)}
+            title="Settings"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-[18px] h-[18px]" />
           </button>
 
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button
-              className="flex items-center gap-2 p-2 border rounded hover:bg-gray-100"
+              className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 border border-slate-200/80 bg-white hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
               onClick={() => setMenuOpen((prev) => !prev)}
             >
-              <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm font-semibold text-blue-600">
+              <div className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-semibold">
                 {initials}
               </div>
-              <span className="hidden sm:inline">{username}</span>
-              <ChevronDown className="w-4 h-4" />
+              <span className="hidden sm:inline text-sm font-medium text-slate-700 max-w-[140px] truncate">
+                {username}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${
+                  menuOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white border rounded shadow-md z-50">
-                <div className="px-4 py-2 text-gray-500 font-semibold">
-                  My Account
+              <div className="absolute right-0 mt-2 w-52 bg-white border border-slate-200/80 rounded-2xl shadow-lg shadow-slate-900/5 py-1.5 z-50 animate-fade-in-up">
+                <div className="px-3.5 py-2 border-b border-slate-100">
+                  <p className="text-xs font-semibold text-slate-800 truncate">{username}</p>
+                  <p className="text-[11px] text-slate-400 capitalize">{role}</p>
                 </div>
-                <hr />
 
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-100"
-                  onClick={() => navigate(`${basePath}/profile`)}
-                >
-                  Profile
-                </button>
+                <div className="p-1">
+                  <button
+                    className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate(`${basePath}/profile`);
+                    }}
+                  >
+                    <User className="w-4 h-4 text-slate-400" />
+                    Profile
+                  </button>
 
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-100"
-                  onClick={() => navigate(`${basePath}/settings`)}
-                >
-                  Settings
-                </button>
+                  <button
+                    className="w-full text-left px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate(`${basePath}/settings`);
+                    }}
+                  >
+                    <Settings className="w-4 h-4 text-slate-400" />
+                    Settings
+                  </button>
+                </div>
 
-                <hr />
-
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center gap-2 text-red-600"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="w-4 h-4" />
-                  Log out
-                </button>
+                <div className="p-1 border-t border-slate-100">
+                  <button
+                    className="w-full text-left px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    onClick={handleLogout}
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Log out
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, BookOpen, AlertCircle, Loader2, Search, Tag, Calendar, Folder } from 'lucide-react';
 import { toast } from 'sonner';
+import { socket } from "../../../socket";
 
 export default function KnowledgeBase() {
   const [documents, setDocuments] = useState([]);
@@ -36,12 +37,24 @@ export default function KnowledgeBase() {
     const timer = setTimeout(() => {
       fetchDocuments(searchQuery);
     }, 300);
-    return () => clearTimeout(timer);
+
+    const handleSocketUpdate = () => fetchDocuments(searchQuery);
+
+    if (socket) {
+      socket.on("knowledge:updated", handleSocketUpdate);
+    }
+
+    return () => {
+      clearTimeout(timer);
+      if (socket) {
+        socket.off("knowledge:updated", handleSocketUpdate);
+      }
+    };
   }, [searchQuery]);
 
   // Generate stream URL for the currently highlighted file
   const activeFileUrl = selectedDoc
-    ? `${import.meta.env.VITE_API_URL}/api/employee/knowledge/view?filename=${encodeURIComponent(selectedDoc.file_name)}`
+    ? `${import.meta.env.VITE_API_URL}/api/employee/knowledge/view?filename=${encodeURIComponent(selectedDoc.file_path.split('/').pop())}`
     : null;
 
   return (

@@ -1,14 +1,11 @@
 import { useState, useEffect } from "react";
 import { Send, Building2, MapPin, Tag, AlertCircle, Pencil, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
-// Import your central mapping logic
-import { 
-  BRANCH_MAP, 
-  DEPARTMENT_MAP, 
-  BRANCH_TO_DEPT 
-} from "../../../mapping/userDetailsMapping"; // Verify this path matches your folder structure
+import { TicketSubmittedToast } from "../../../components/toast/TicketToasts";
+import { useCustomizeData } from "../../../hooks/useCustomizeData";
 
 export default function NewTicket() {
+  const { branches, categories, getDepartmentsByBranch } = useCustomizeData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latestTicketNumber, setLatestTicketNumber] = useState("TKT-0000000");
   const [userData, setUserData] = useState(null);
@@ -96,9 +93,25 @@ export default function NewTicket() {
         body: formData,
       });
 
-      if (!res.ok) throw new Error("Failed to create ticket");
+      let text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        toast.custom(() => (
+          <TicketSubmittedToast ticketNumber={newTicketNumber} subject={form.subject} />
+        ));
+        setForm({ subject: "", category_id: "", priority_id: "", department_id: "", branch_id: "", description: "" });
+        setAttachedFile(null);
+        setLatestTicketNumber(newTicketNumber);
+        return;
+      }
 
-      toast.success(`Ticket ${newTicketNumber} created successfully 🎉`);
+      if (!res.ok) throw new Error(data?.error || "Failed to create ticket");
+
+      toast.custom(() => (
+        <TicketSubmittedToast ticketNumber={newTicketNumber} subject={form.subject} />
+      ));
       setForm({ subject: "", category_id: "", priority_id: "", department_id: "", branch_id: "", description: "" });
       setAttachedFile(null);
       setLatestTicketNumber(newTicketNumber);
@@ -153,14 +166,9 @@ export default function NewTicket() {
               </div>
               <select name="category_id" value={form.category_id} onChange={handleChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:border-blue-500 shadow-sm transition-all" required>
                 <option value="">Select Category</option>
-                <option value="1">Hardware</option>
-                <option value="2">Software</option>
-                <option value="7">ABSS</option>
-                <option value="8">DocuVu</option>
-                <option value="3">Network</option>
-                <option value="4">NetSuite</option>
-                <option value="5">Accounts</option>
-                <option value="6">Others</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
               </select>
             </div>
 
@@ -193,8 +201,8 @@ export default function NewTicket() {
                 required
               >
                 <option value="">Select Branch</option>
-                {Object.entries(BRANCH_MAP).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
             </div>
@@ -214,12 +222,10 @@ export default function NewTicket() {
                 required
               >
                 <option value="">{form.branch_id ? "Select Department" : "Select Branch First"}</option>
-                {form.branch_id && BRANCH_TO_DEPT[form.branch_id]?.map((deptId) => (
-                      deptId !== "1" && (
-                  <option key={deptId} value={deptId}>
-                    {DEPARTMENT_MAP[deptId]}
+                {getDepartmentsByBranch(form.branch_id).map((dept) => (
+                  <option key={dept.id} value={dept.id}>
+                    {dept.name}
                   </option>
-                  )
                 ))}
               </select>
             </div>

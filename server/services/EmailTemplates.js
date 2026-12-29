@@ -1,3 +1,81 @@
+export const EmailAcceptTicket = (ticket) => {
+  const acceptedDate = new Date(ticket.accepted_at || Date.now()).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return `
+  <div style="background-color: #f8fafc; padding: 50px 20px; font-family: 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; color: #1e293b;">
+    <div style="max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+        
+        <div style="background-color: #0f172a; padding: 12px 30px;">
+          <span style="color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
+            MIS Ticketing System
+          </span>
+        </div>
+
+        <div style="padding: 40px 30px;">
+          <div style="display: inline-block; background-color: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; padding: 6px 12px; border-radius: 999px; margin-bottom: 16px;">
+            In Progress &bull; Ticket Accepted
+          </div>
+
+          <h1 style="margin: 0 0 10px 0; font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.3;">
+            ${ticket.subject}
+          </h1>
+          <p style="margin: 0; color: #64748b; font-size: 14px;">
+            Ticket ID: <span style="color: #2563eb; font-weight: 600;">#${ticket.ticket_number}</span>
+          </p>
+
+          <div style="margin: 24px 0; padding: 18px 20px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+            <p style="margin: 0; font-size: 14px; color: #334155; line-height: 1.6;">
+              Your support ticket has been accepted by <strong style="color: #0f172a;">${ticket.assigned_to || "Tech Support"}</strong> and is now <strong style="color: #2563eb;">In Progress</strong>.
+            </p>
+          </div>
+
+          <div style="margin: 24px 0; border-top: 1px solid #f1f5f9; padding-top: 24px;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding-bottom: 16px; width: 50%;">
+                  <label style="display: block; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">Accepted By (Tech Support)</label>
+                  <span style="font-size: 14px; font-weight: 600; color: #0f172a;">${ticket.assigned_to || "Tech Support"}</span>
+                </td>
+                <td style="padding-bottom: 16px; width: 50%;">
+                  <label style="display: block; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">Accepted On</label>
+                  <span style="font-size: 14px; font-weight: 500;">${acceptedDate}</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-bottom: 16px;">
+                  <label style="display: block; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">Category</label>
+                  <span style="font-size: 14px; font-weight: 500;">${ticket.category || "N/A"}</span>
+                </td>
+                <td style="padding-bottom: 16px;">
+                  <label style="display: block; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">Department / Branch</label>
+                  <span style="font-size: 14px; font-weight: 500;">${ticket.department || "N/A"}${ticket.branch ? ` (${ticket.branch})` : ""}</span>
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 30px;">
+        <p style="font-size: 12px; color: #94a3b8; margin: 0;">
+          UBIX Helpdesk System &bull; 2026 &bull; Automated Notification
+        </p>
+        <p style="font-size: 11px; color: #cbd5e1; margin-top: 5px;">
+          This email was sent to notify you that your ticket is now being handled. Please do not reply.
+        </p>
+      </div>
+    </div>
+  </div>
+  `;
+};
+
 export const EmailCreateTicket = (ticket) => {
   // Format the date for a cleaner look
   const dateCreated = new Date(ticket.created_at).toLocaleDateString("en-US", {
@@ -216,6 +294,64 @@ export const EmailPasswordChanged = (user, maskedPassword) => {
           <div style="margin: 30px 0 0 0; padding: 15px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 4px;">
             <p style="margin: 0; color: #b91c1c; font-size: 14px; font-weight: 500;">
               If you did not perform this password change, please contact the IT Department immediately.
+            </p>
+          </div>
+
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:30px;">
+        <p style="font-size:12px; color:#94a3b8; margin:0;">
+          UBIX Helpdesk System &bull; 2026 &bull; Automated Notification
+        </p>
+        <p style="font-size: 11px; color: #cbd5e1; margin-top: 5px;">
+          This is an automated email. Please do not reply.
+        </p>
+      </div>
+    </div>
+  </div>
+  `;
+};
+
+export const EmailVerificationCode = (user, code) => {
+  return `
+  <div style="background-color: #f8fafc; padding: 50px 20px; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #1e293b;">
+    <div style="max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);">
+        
+        <div style="background-color: #0f172a; padding: 12px 30px;">
+          <span style="color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
+            MIS Ticketing System
+          </span>
+        </div>
+
+        <div style="padding: 40px 30px;">
+          <h1 style="margin: 0 0 10px 0; font-size: 22px; font-weight: 800; color: #0f172a;">
+            Password Reset Verification Code
+          </h1>
+
+          <p style="margin: 20px 0 0 0; color: #475569; font-size: 15px; line-height: 1.6;">
+            Hello <strong>${user.first_name}</strong>,
+          </p>
+          
+          <p style="margin: 10px 0 0 0; color: #475569; font-size: 15px; line-height: 1.6;">
+            We received a request to reset your password. Enter the 6-digit temporary verification code below to proceed with changing your password:
+          </p>
+
+          <div style="margin: 25px 0; padding: 20px; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; text-align: center;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#2563eb; text-transform:uppercase; margin-bottom:8px; letter-spacing: 0.5px;">
+              Verification Code
+            </label>
+            <div style="font-size: 28px; color: #1e3a8a; font-weight: 800; letter-spacing: 6px;">
+              ${code}
+            </div>
+            <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">
+              This code will expire in 10 minutes.
+            </p>
+          </div>
+
+          <div style="margin: 30px 0 0 0; padding: 15px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 4px;">
+            <p style="margin: 0; color: #b91c1c; font-size: 14px; font-weight: 500;">
+              If you did not request a password reset, you can safely ignore this email.
             </p>
           </div>
 

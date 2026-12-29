@@ -2,14 +2,10 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { User, Lock, Mail, Briefcase, Building2, MapPin } from "lucide-react";
 import { toast } from "sonner";
-// Import the central mapping logic
-import { 
-  BRANCH_MAP, 
-  DEPARTMENT_MAP, 
-  BRANCH_TO_DEPT 
-} from "../mapping/userDetailsMapping"
+import { useCustomizeData } from "../hooks/useCustomizeData";
 
 export default function RegisterPage() {
+  const { branches, getDepartmentsByBranch } = useCustomizeData();
   const [formData, setFormData] = useState({
     employee_id: "",
     first_name: "",
@@ -146,8 +142,8 @@ export default function RegisterPage() {
                 required
               >
                 <option value="">Select Branch</option>
-                {Object.entries(BRANCH_MAP).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
             </div>
@@ -164,13 +160,11 @@ export default function RegisterPage() {
                 required
               >
                 <option value="">{formData.branch_id ? "Department" : "Pick Branch"}</option>
-                {formData.branch_id && 
-                  BRANCH_TO_DEPT[formData.branch_id]?.map((deptId) => (
-                    <option key={deptId} value={deptId}>
-                      {DEPARTMENT_MAP[deptId]}
-                    </option>
-                  ))
-                }
+                {getDepartmentsByBranch(formData.branch_id).map((dept) => (
+                  <option key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

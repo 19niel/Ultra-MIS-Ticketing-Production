@@ -109,7 +109,8 @@ export default function Tickets() {
             ...t, 
             is_accepted: 1, 
             accepted_at: updatedData.accepted_at,
-            assigned_to: updatedData.assigned_to // ADDED THIS
+            assigned_to: updatedData.assigned_to,
+            status: updatedData.status || "In Progress"
           } 
         : t
     ));
@@ -121,7 +122,8 @@ export default function Tickets() {
             ...prev, 
             is_accepted: 1, 
             accepted_at: updatedData.accepted_at,
-            assigned_to: updatedData.assigned_to // ADDED THIS
+            assigned_to: updatedData.assigned_to,
+            status: updatedData.status || "In Progress"
           } 
         : prev
     );

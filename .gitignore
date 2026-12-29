@@ -1,0 +1,11 @@
+# Large test files (exceed GitHub 100MB limit)
+large150.pdf
+large.pdf
+
+# Dependencies & builds
+node_modules/
+dist/
+
+# Environment files
+.env
+*.local

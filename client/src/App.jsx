@@ -15,6 +15,7 @@ import AdminSettings from "./pages/admin/settings/Settings"
 import AdminUsers from "./pages/admin/users/Users"
 import AdminReports from "./pages/admin/reports/Reports"
 import AdminKnowledgeBase from "./pages/admin/knowledge_base/KnowledgeBaseManagement"
+import AdminCustomize from "./pages/admin/customize/Customize"
 
 // Employee
 import EmployeeLayout from "./pages/employee/EmployeeLayout";
@@ -33,7 +34,19 @@ export default function App() {
   return (
     <BrowserRouter basename="/mis-ticketing">
 
-      <Toaster position="top-right" richColors />
+      <Toaster
+        position="top-right"
+        expand={true}
+        visibleToasts={4}
+        duration={4000}
+        closeButton
+        toastOptions={{
+          classNames: {
+            title: "font-semibold text-slate-800 text-sm",
+            description: "text-slate-500 text-xs mt-0.5",
+          },
+        }}
+      />
       <Routes>
         {/* Public */}
         <Route path="/" element={<LoginPage />} />
@@ -59,6 +72,7 @@ export default function App() {
           <Route path="users" index element={<AdminUsers />} />
           <Route path="reports" index element={<AdminReports />} />
           <Route path="kb" index element={<AdminKnowledgeBase />} />
+          <Route path="customize" element={<AdminCustomize />} />
         </Route>
 
 

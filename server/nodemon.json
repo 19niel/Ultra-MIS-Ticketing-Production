@@ -1,0 +1,7 @@
+{
+  "ignore": [
+    "uploads/*",
+    "knowledge/*",
+    "node_modules/*"
+  ]
+}

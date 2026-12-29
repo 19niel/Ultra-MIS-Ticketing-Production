@@ -2,8 +2,8 @@ import { db } from "../../db.js";
 import path from "path";
 import fs from "fs";
 import { getAttachmentPath } from "../../utils/attachmentUtil.js";
-
-
+import { sendEmail, getTicketThreadId } from "../../services/EmailService.js";
+import { EmailCreateTicket } from "../../services/EmailTemplates.js";
 // Get Only the tickets of the user based on their employee ID 
 export const getMyTickets = async (req, res) => {
   try {
@@ -108,7 +108,19 @@ export const getMyTickets = async (req, res) => {
 // 🚀 Create New Ticket (Clean & Isolated)
 export const empcreateTicket = async (req, res) => {
   try {
-    const { subject, category_id, branch_id, department_id, description, created_by } = req.body;
+    let { subject, category_id, branch_id, department_id, description, created_by } = req.body;
+
+    // Auto-fill branch_id and department_id from the user's profile if not provided
+    if (!branch_id || !department_id) {
+      const [userRows] = await db.execute(
+        `SELECT branch_id, department_id FROM users WHERE employee_id = ? LIMIT 1`,
+        [created_by]
+      );
+      if (userRows.length > 0) {
+        branch_id = branch_id || userRows[0].branch_id;
+        department_id = department_id || userRows[0].department_id;
+      }
+    }
 
     // 1. Cleanly grab the pre-calculated tracking sequence string from the middleware
     const ticket_number = req.generated_ticket_number;
@@ -126,9 +138,24 @@ export const empcreateTicket = async (req, res) => {
 
     // 4. Fetch the fully complete data set to handle socket and email configurations
     const [insertedTicket] = await db.execute(
-      `SELECT t.*, u.email as reporter_email, u.first_name, u.last_name 
+      `SELECT 
+          t.ticket_id, t.ticket_number, t.subject, t.description,
+          t.created_by AS employee_id,
+          CONCAT(u.first_name, ' ', u.last_name) AS created_by,
+          u.email AS reporter_email,
+          s.status_name AS status,
+          p.priority_name AS priority,
+          c.category_name AS category,
+          d.department_name AS department,
+          b.branch_name AS branch,
+          t.created_at
        FROM tickets t 
        JOIN users u ON t.created_by = u.employee_id 
+       LEFT JOIN ticket_status s ON t.status_id = s.status_id
+       LEFT JOIN priorities p ON t.priority_id = p.priority_id
+       LEFT JOIN categories c ON t.category_id = c.category_id
+       LEFT JOIN departments d ON t.department_id = d.department_id
+       LEFT JOIN branches b ON t.branch_id = b.branch_id
        WHERE t.ticket_id = ?`,
       [result.insertId]
     );
@@ -138,10 +165,26 @@ export const empcreateTicket = async (req, res) => {
     // 5. Stream real-time dashboard events via Socket.IO
     const io = req.app.get("io");
     if (io) {
-      io.emit("ticket:created", ticketInfo);
+      io.emit("ticket:new", ticketInfo);
     }
 
-    // 6. Return successful message stream to React
+    // 6. Send Emails
+    try {
+      const adminEmails = process.env.ADMIN_EMAILS || "";
+      
+      // Email Admin (with creator on CC)
+      await sendEmail({
+        to: adminEmails,
+        cc: ticketInfo.reporter_email,
+        subject: `[${ticketInfo.ticket_number}] ${ticketInfo.subject}`,
+        html: EmailCreateTicket(ticketInfo),
+        messageId: getTicketThreadId(ticketInfo.ticket_number),
+      });
+    } catch (emailErr) {
+      console.error("Failed to send emails:", emailErr);
+    }
+
+    // 7. Return successful message stream to React
     res.status(201).json({
       message: "Ticket created successfully!",
       ticket: ticketInfo

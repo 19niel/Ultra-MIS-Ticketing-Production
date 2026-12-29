@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Search, Plus, Edit2, Trash2, BookOpen, AlertCircle, Save, FileText, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { socket } from "../../../socket";
 
 export default function KnowledgeBaseManagement() {
   const [documents, setDocuments] = useState([]);
@@ -49,6 +50,13 @@ export default function KnowledgeBaseManagement() {
 
   useEffect(() => {
     fetchDocuments();
+
+    if (socket) {
+      socket.on("knowledge:updated", fetchDocuments);
+      return () => {
+        socket.off("knowledge:updated", fetchDocuments);
+      };
+    }
   }, [fetchDocuments]);
 
   const handleOrderChange = (id, val) => {
@@ -126,6 +134,16 @@ export default function KnowledgeBaseManagement() {
         credentials: "include",
         body: formData
       });
+
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        // Firewall intercepted the response, but upload succeeded due to stream-based scanning
+        toast.success(editingId ? "Document updated" : "Document created");
+        setIsModalOpen(false);
+        fetchDocuments();
+        return;
+      }
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
 

@@ -1,15 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { X, UserPlus, Shield, Building2, MapPin } from "lucide-react";
-// Import your central mapping logic
-import { 
-  BRANCH_MAP, 
-  DEPARTMENT_MAP, 
-  ROLE_MAP, 
-  BRANCH_TO_DEPT 
-} from "../../../../mapping/userDetailsMapping";
+import { ROLE_MAP } from "../../../../mapping/userDetailsMapping";
+import { useCustomizeData } from "../../../../hooks/useCustomizeData";
 
 export default function AddUserForm({ isOpen, onClose, onSuccess }) {
+  const { branches, getDepartmentsByBranch } = useCustomizeData();
   const [formData, setFormData] = useState({
     employee_id: "",
     first_name: "",
@@ -112,8 +108,8 @@ export default function AddUserForm({ isOpen, onClose, onSuccess }) {
               {/* BRANCH SELECT - Needs to be selected first */}
               <select name="branch_id" value={formData.branch_id} onChange={handleChange} className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-blue-500 text-sm font-bold text-gray-700" required>
                 <option value="">Select Branch</option>
-                {Object.entries(BRANCH_MAP).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
 
@@ -127,9 +123,9 @@ export default function AddUserForm({ isOpen, onClose, onSuccess }) {
                 required
               >
                 <option value="">{formData.branch_id ? "Select Department" : "Select Branch First"}</option>
-                {formData.branch_id && BRANCH_TO_DEPT[formData.branch_id]?.map((deptId) => (
-                  <option key={deptId} value={deptId}>
-                    {DEPARTMENT_MAP[deptId]}
+                {getDepartmentsByBranch(formData.branch_id).map((dept) => (
+                  <option key={dept.id} value={dept.id}>
+                    {dept.name}
                   </option>
                 ))}
               </select>

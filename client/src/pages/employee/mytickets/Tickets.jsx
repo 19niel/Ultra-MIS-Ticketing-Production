@@ -110,21 +110,42 @@ export default function Tickets() {
 
     // 5. Ticket Accepted Listener
     socket.on("ticket:accepted", (updatedData) => {
-      // Update the main list
+      const nextStatus = updatedData.status || "In Progress";
       setTickets((prev) => prev.map((t) => 
         t.ticket_id === updatedData.ticket_id 
           ? { 
               ...t, 
               is_accepted: 1, 
-              accepted_at: updatedData.accepted_at 
+              accepted_at: updatedData.accepted_at,
+              assigned_to: updatedData.assigned_to || t.assigned_to,
+              status: nextStatus
             } 
           : t
       ));
 
-      // Update the modal if it is currently open for this ticket
       setSelectedTicket((prev) => 
         prev?.ticket_id === updatedData.ticket_id 
-          ? { ...prev, is_accepted: 1, accepted_at: updatedData.accepted_at } 
+          ? { 
+              ...prev, 
+              is_accepted: 1, 
+              accepted_at: updatedData.accepted_at,
+              assigned_to: updatedData.assigned_to || prev.assigned_to,
+              status: nextStatus
+            } 
+          : prev
+      );
+    });
+
+    // 6. Assignee Updated Listener
+    socket.on("ticket:assigneeUpdated", (updatedData) => {
+      setTickets((prev) => prev.map((t) => 
+        t.ticket_id === updatedData.ticket_id 
+          ? { ...t, assigned_to: updatedData.assigned_to } 
+          : t
+      ));
+      setSelectedTicket((prev) => 
+        prev?.ticket_id === updatedData.ticket_id 
+          ? { ...prev, assigned_to: updatedData.assigned_to } 
           : prev
       );
     });
@@ -140,6 +161,7 @@ export default function Tickets() {
       socket.off("ticket:resolvedUpdated");
       socket.off("ticket:priorityUpdated");
       socket.off("ticket:accepted");
+      socket.off("ticket:assigneeUpdated");
       socket.off("ticket:deleted");
     };
   }, [page, search, statusFilter, priorityFilter, dateFilter]); 

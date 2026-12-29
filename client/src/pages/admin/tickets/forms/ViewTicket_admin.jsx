@@ -247,7 +247,11 @@ export default function ViewTicket({ ticket, onClose, userRole }) {
       const data = await res.json();
       setIsAccepted(1);
       setDisplayAcceptedAt(data.ticket.accepted_at);
-      toast.success("Ticket accepted and timestamped");
+      setDisplayStatus(data.ticket.status || "In Progress");
+      if (data.ticket.assigned_to) setDisplayAssignee(data.ticket.assigned_to);
+      toast.success("Ticket accepted — status set to In Progress", {
+        description: `Assigned to ${data.ticket.assigned_to || "Tech Support"}`,
+      });
     } catch (err) {
       toast.error("Failed to accept ticket");
     }

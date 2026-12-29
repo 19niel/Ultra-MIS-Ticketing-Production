@@ -1,6 +1,6 @@
 import { db } from "../../db.js";
-import { sendEmail } from "../../services/EmailService.js";
-import { EmailCreateTicket, EmailCloseTicket } from "../../services/EmailTemplates.js";
+import { sendEmail, getTicketThreadId } from "../../services/EmailService.js";
+import { EmailCreateTicket, EmailCloseTicket, EmailAcceptTicket } from "../../services/EmailTemplates.js";
 import path from "path";
 import fs from "fs";
 import { getAttachmentPath } from "../../utils/attachmentUtil.js";
@@ -324,7 +324,9 @@ export const createTicket = async (req, res) => {
     const [[newTicket]] = await db.query(`
         SELECT 
           t.ticket_id, t.ticket_number, t.subject, t.description,
+          t.created_by AS employee_id,
           CONCAT(creator.first_name, ' ', creator.last_name) AS created_by,
+          creator.email AS creator_email,
           CONCAT(assignee.first_name, ' ', assignee.last_name) AS assigned_to,
           s.status_name AS status,
           p.priority_name AS priority,
@@ -347,28 +349,26 @@ export const createTicket = async (req, res) => {
 
     res.status(201).json({ message: "Ticket created successfully", ticket_id: result.insertId });
 
-    // Email Admin
-    await sendEmail({
-      to: process.env.ADMIN_EMAILS,
-      cc: newTicket.creator_email,
-      // Nodemailer accepts a comma-separated string directly
-      subject: `New Ticket - ${newTicket.ticket_number}`,
-      html: EmailCreateTicket(newTicket),
-    });
-
-    // Email Employee
-    if (newTicket.creator_email) {
+    try {
+      // Email Admin (with creator on CC)
       await sendEmail({
-        to: newTicket.creator_email,
-        cc: process.env.ADMIN_EMAILS,
-        subject: `Your Ticket ${newTicket.ticket_number} Has Been Created`,
+        to: process.env.ADMIN_EMAILS,
+        cc: newTicket.creator_email,
+        subject: `[${newTicket.ticket_number}] ${newTicket.subject}`,
         html: EmailCreateTicket(newTicket),
+        messageId: getTicketThreadId(newTicket.ticket_number),
       });
+    } catch (emailErr) {
+      console.error("Failed to send emails, but ticket was created:", emailErr);
+      // DO NOT send res.status(500) here, as res.status(201) was already sent
     }
 
   } catch (err) {
     console.error("Create ticket error:", err);
-    res.status(500).json({ error: err.message });
+    // Only send error response if headers haven't been sent
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    }
   }
 };
 
@@ -432,12 +432,13 @@ export const acceptTicket = async (req, res) => {
       return res.status(400).json({ message: "Invalid session: Employee ID not found" });
     }
 
-    // 3. Update the ticket using the ID from the session
+    // 3. Update the ticket using the ID from the session & set status to In Progress (2)
     const [result] = await db.query(
       `UPDATE tickets 
        SET is_accepted = 1, 
            accepted_at = ?, 
            assigned_to = ?, 
+           status_id = 2,
            updated_at = CURRENT_TIMESTAMP 
        WHERE ticket_id = ?`,
       [now, loggedInEmployeeId, ticket_id]
@@ -447,16 +448,29 @@ export const acceptTicket = async (req, res) => {
       return res.status(404).json({ message: "Ticket not found" });
     }
 
-    // 4. Fetch updated data to sync frontend
+    // 4. Fetch updated data to sync frontend & send email
     const [[updatedTicket]] = await db.query(`
       SELECT 
         t.ticket_id, 
         t.is_accepted, 
         t.accepted_at, 
         t.ticket_number,
-        CONCAT(u.first_name, ' ', u.last_name) AS assigned_to
+        t.subject,
+        t.status_id,
+        s.status_name AS status,
+        CONCAT(u.first_name, ' ', u.last_name) AS assigned_to,
+        CONCAT(creator.first_name, ' ', creator.last_name) AS created_by,
+        creator.email AS reporter_email,
+        c.category_name AS category,
+        d.department_name AS department,
+        b.branch_name AS branch
       FROM tickets t 
       LEFT JOIN users u ON t.assigned_to = u.employee_id
+      LEFT JOIN users creator ON t.created_by = creator.employee_id
+      LEFT JOIN ticket_status s ON t.status_id = s.status_id
+      LEFT JOIN categories c ON t.category_id = c.category_id
+      LEFT JOIN departments d ON t.department_id = d.department_id
+      LEFT JOIN branches b ON t.branch_id = b.branch_id
       WHERE t.ticket_id = ?
     `, [ticket_id]);
 
@@ -464,6 +478,23 @@ export const acceptTicket = async (req, res) => {
     const io = req.app.get("io");
     if (io) {
       io.emit("ticket:accepted", updatedTicket);
+    }
+
+    // 6. Send Email Notification to Reporter (CC Admins)
+    if (updatedTicket?.reporter_email) {
+      try {
+        const threadId = getTicketThreadId(updatedTicket.ticket_number);
+        await sendEmail({
+          to: updatedTicket.reporter_email,
+          cc: process.env.ADMIN_EMAILS || "",
+          subject: `Re: [${updatedTicket.ticket_number}] ${updatedTicket.subject}`,
+          html: EmailAcceptTicket(updatedTicket),
+          inReplyTo: threadId,
+          references: threadId,
+        });
+      } catch (emailErr) {
+        console.error("Failed to send ticket accepted email:", emailErr);
+      }
     }
 
     res.json({ message: "Ticket accepted successfully", ticket: updatedTicket });
@@ -745,11 +776,14 @@ export const closeTicket = async (req, res) => {
 
     // 4. Send Email
     try {
+      const threadId = getTicketThreadId(ticketInfo.ticket_number);
       await sendEmail({
         to: ticketInfo.reporter_email,
         cc: process.env.ADMIN_EMAILS,
-        subject: `[Closed] Ticket #${ticketInfo.ticket_number} - ${ticketInfo.subject}`,
-        html: EmailCloseTicket(ticketInfo)
+        subject: `Re: [${ticketInfo.ticket_number}] ${ticketInfo.subject}`,
+        html: EmailCloseTicket(ticketInfo),
+        inReplyTo: threadId,
+        references: threadId,
       });
     } catch (emailErr) {
       console.error("Email failed but ticket was closed:", emailErr);

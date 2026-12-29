@@ -10,6 +10,9 @@ export const transporter = nodemailer.createTransport({
   },
 });
 
+export const getTicketThreadId = (ticketNumber) =>
+  `<ticket-${String(ticketNumber || "").trim()}@ubix.com.ph>`;
+
 export const sendEmail = async ({
   to,
   cc,
@@ -18,17 +21,31 @@ export const sendEmail = async ({
   subject,
   html,
   attachments,
+  messageId,
+  inReplyTo,
+  references,
 }) => {
   try {
+    const cleanEmailList = (emails) => {
+      if (!emails) return undefined;
+      if (typeof emails === 'string') {
+        return emails.split(',').map(e => e.trim()).filter(e => e).join(',');
+      }
+      return emails;
+    };
+
     await transporter.sendMail({
       from: `"UBIX Helpdesk" <${process.env.EMAIL_USER}>`,
-      to,
-      cc,   // ✅ ADD THIS
-      bcc,  // ✅ OPTIONAL BUT RECOMMENDED
+      to: cleanEmailList(to),
+      cc: cleanEmailList(cc),
+      bcc: cleanEmailList(bcc),
       replyTo,
       subject,
       html,
       attachments,
+      ...(messageId ? { messageId } : {}),
+      ...(inReplyTo ? { inReplyTo } : {}),
+      ...(references ? { references } : {}),
     });
 
     console.log(`Email sent to: ${to}`);
@@ -37,7 +54,7 @@ export const sendEmail = async ({
   }
 };
 
-import { EmailPasswordChanged } from "./EmailTemplates.js";
+import { EmailPasswordChanged, EmailVerificationCode } from "./EmailTemplates.js";
 
 export const sendPasswordChangedEmail = async ({ user, maskedPassword }) => {
   const htmlContent = EmailPasswordChanged(user, maskedPassword);
@@ -48,3 +65,14 @@ export const sendPasswordChangedEmail = async ({ user, maskedPassword }) => {
     html: htmlContent,
   });
 };
+
+export const sendVerificationCodeEmail = async ({ user, code }) => {
+  const htmlContent = EmailVerificationCode(user, code);
+
+  await sendEmail({
+    to: user.email,
+    subject: "Password Reset Verification Code",
+    html: htmlContent,
+  });
+};
+
