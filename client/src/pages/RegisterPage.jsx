@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { User, Lock, Mail, Briefcase, Building2, MapPin } from "lucide-react";
+import {
+  User,
+  Lock,
+  Mail,
+  Briefcase,
+  Building2,
+  MapPin,
+  Loader2,
+  ArrowRight,
+  IdCard,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useCustomizeData } from "../hooks/useCustomizeData";
 
@@ -28,14 +38,13 @@ export default function RegisterPage() {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
-      // Logic: Reset department if branch changes to prevent invalid selection
       ...(name === "branch_id" ? { department_id: "" } : {}),
     }));
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    
+
     if (formData.password !== formData.confirmPassword) {
       return toast.error("Passwords do not match");
     }
@@ -56,11 +65,11 @@ export default function RegisterPage() {
         return;
       }
 
-      toast.success(`Thank you for making an account Sir/Ma'am ${formData.first_name}!`, {
-        description: `Use your email (${formData.email}) to login.`,
-        duration: 6000,
+      toast.success(`Account created, ${formData.first_name}!`, {
+        description: `You can now sign in with ${formData.email}.`,
+        duration: 5000,
       });
-      navigate("/"); 
+      navigate("/");
     } catch (err) {
       console.error("Registration Error:", err);
       toast.error("Server error. Please check your connection.");
@@ -69,167 +78,234 @@ export default function RegisterPage() {
     }
   };
 
+  const inputClass =
+    "w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500 transition-all text-slate-800 placeholder-slate-400";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4 py-12">
-      <div className="w-full max-w-lg bg-white p-8 rounded-2xl shadow-xl">
-        <div className="text-center mb-8">
-          <img src={`${import.meta.env.BASE_URL}/img/UBIX_LOGO.png`} alt="Logo" className="mx-auto w-32 h-32 object-contain" />
-          <h1 className="text-2xl font-bold text-gray-800">Create Account</h1>
-          <p className="text-gray-500 text-sm">Join the U-BIX Help Desk System</p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
+      <div className="w-full max-w-[480px] bg-white border border-slate-200/80 rounded-3xl shadow-xl shadow-slate-900/5 p-8 animate-fade-in-up">
+        <div className="text-center mb-7">
+          <img
+            src={`${import.meta.env.BASE_URL}/img/UBIX_LOGO.png`}
+            alt="Company Logo"
+            className="mx-auto w-24 h-24 object-contain mb-3"
+          />
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Create Account
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Join the Ubix Help Desk ticketing workspace
+          </p>
         </div>
 
         <form onSubmit={handleRegister} className="space-y-4">
           {/* Employee ID */}
-          <div className="relative">
-            <User className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-            <input
-              name="employee_id"
-              type="text"
-              placeholder="Employee ID"
-              className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-              value={formData.employee_id}
-              onChange={handleChange}
-              required
-            />
+          <div>
+            <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              Employee ID
+            </label>
+            <div className="relative">
+              <IdCard className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                name="employee_id"
+                type="text"
+                placeholder="e.g. 02-20233-25"
+                className={inputClass}
+                value={formData.employee_id}
+                onChange={handleChange}
+                required
+              />
+            </div>
           </div>
 
           {/* Name Row */}
-          <div className="flex gap-3">
-            <input
-              name="first_name"
-              type="text"
-              placeholder="First Name"
-              className="w-1/2 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-              value={formData.first_name}
-              onChange={handleChange}
-              required
-            />
-            <input
-              name="last_name"
-              type="text"
-              placeholder="Last Name"
-              className="w-1/2 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-              value={formData.last_name}
-              onChange={handleChange}
-              required
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                First Name
+              </label>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  name="first_name"
+                  type="text"
+                  placeholder="First name"
+                  className={inputClass}
+                  value={formData.first_name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Last Name
+              </label>
+              <input
+                name="last_name"
+                type="text"
+                placeholder="Last name"
+                className="w-full px-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500 transition-all text-slate-800 placeholder-slate-400"
+                value={formData.last_name}
+                onChange={handleChange}
+                required
+              />
+            </div>
           </div>
 
           {/* Position */}
-          <div className="relative">
-            <Briefcase className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-            <input
-              name="position"
-              type="text"
-              placeholder="Position (e.g. Account Executive)"
-              className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-              value={formData.position}
-              onChange={handleChange}
-              required
-            />
+          <div>
+            <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              Position
+            </label>
+            <div className="relative">
+              <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                name="position"
+                type="text"
+                placeholder="e.g. Account Executive"
+                className={inputClass}
+                value={formData.position}
+                onChange={handleChange}
+                required
+              />
+            </div>
           </div>
 
-          {/* Dept & Branch Row */}
-          <div className="flex gap-3">
-            {/* Branch Select - Now Dynamic */}
-            <div className="relative w-1/2">
-              <MapPin className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-              <select
-                name="branch_id"
-                className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none bg-white"
-                value={formData.branch_id}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select Branch</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
+          {/* Branch & Department Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Branch
+              </label>
+              <div className="relative">
+                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <select
+                  name="branch_id"
+                  className={`${inputClass} appearance-none cursor-pointer`}
+                  value={formData.branch_id}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Select Branch</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Department Select - Now Dynamic based on Branch */}
-            <div className="relative w-1/2">
-              <Building2 className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-              <select
-                name="department_id"
-                disabled={!formData.branch_id} 
-                className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
-                value={formData.department_id}
-                onChange={handleChange}
-                required
-              >
-                <option value="">{formData.branch_id ? "Department" : "Pick Branch"}</option>
-                {getDepartmentsByBranch(formData.branch_id).map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.name}
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Department
+              </label>
+              <div className="relative">
+                <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <select
+                  name="department_id"
+                  disabled={!formData.branch_id}
+                  className={`${inputClass} appearance-none cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
+                  value={formData.department_id}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">
+                    {formData.branch_id ? "Select Department" : "Pick branch first"}
                   </option>
-                ))}
-              </select>
+                  {getDepartmentsByBranch(formData.branch_id).map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
           {/* Email */}
-          <div className="relative">
-            <Mail className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          {/* Passwords */}
-          <div className="flex gap-3">
-            <div className="relative w-1/2">
-              <Lock className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+          <div>
+            <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
-                type="password"
-                name="password"
-                placeholder="Password"
-                className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-                value={formData.password}
+                type="email"
+                name="email"
+                placeholder="name@ubix.com.ph"
+                className={inputClass}
+                value={formData.email}
                 onChange={handleChange}
                 required
               />
             </div>
-            <div className="relative w-1/2">
-              <Lock className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-              <input
-                type="password"
-                name="confirmPassword"
-                placeholder="Confirm"
-                className="w-full pl-10 p-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-              />
+          </div>
+
+          {/* Passwords */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="password"
+                  name="password"
+                  placeholder="••••••••"
+                  className={inputClass}
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Confirm
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  placeholder="••••••••"
+                  className={inputClass}
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className={`w-full p-3 rounded-xl font-bold text-white shadow-lg transition-all ${
-              loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 active:scale-95"
-            }`}
+            className="w-full mt-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer active:scale-[0.99]"
           >
-            {loading ? "Creating Account..." : "Create Account"}
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              <>
+                Create Account
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
-            Already have an account?{" "}
-            <Link to="/" className="text-blue-600 font-bold hover:underline">
-              Sign In
-            </Link>
-          </p>
-        </div>
+        <p className="mt-6 text-center text-xs text-slate-500">
+          Already have an account?{" "}
+          <Link to="/" className="font-semibold text-blue-600 hover:underline">
+            Sign in
+          </Link>
+        </p>
       </div>
     </div>
   );

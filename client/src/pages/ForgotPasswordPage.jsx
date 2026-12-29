@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Lock, ArrowLeft, CheckCircle2, Mail, Eye, EyeOff, KeyRound } from "lucide-react";
+import {
+  Lock,
+  ArrowLeft,
+  CheckCircle2,
+  Mail,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
 import { toast } from "sonner";
 
 export default function ForgotPasswordPage() {
@@ -36,8 +46,8 @@ export default function ForgotPasswordPage() {
       }
 
       setFirstName(data.user?.first_name || "");
-      toast.success("A 6-digit verification code has been sent to your email!", {
-        className: "bg-indigo-600 text-white p-6 border-none",
+      toast.success("Verification code sent!", {
+        description: `Check ${email} for your 6-digit code.`,
       });
       setStep(2);
     } catch (err) {
@@ -77,8 +87,8 @@ export default function ForgotPasswordPage() {
       if (data.user?.first_name) {
         setFirstName(data.user.first_name);
       }
-      toast.success("Verification code confirmed! You can now change your password.", {
-        className: "bg-indigo-600 text-white p-6 border-none",
+      toast.success("Code verified!", {
+        description: "You can now set your new password.",
       });
       setStep(3);
     } catch (err) {
@@ -94,7 +104,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
 
     if (newPassword !== confirmPassword) {
-      toast.error("Those passwords don't quite match! Let's try that again.");
+      toast.error("Passwords do not match. Please try again.");
       return;
     }
 
@@ -120,12 +130,11 @@ export default function ForgotPasswordPage() {
         return;
       }
 
-      toast.success("Password changed successfully! You can now log in.", {
-        className: "bg-emerald-600 text-white p-6 border-none",
+      toast.success("Password updated!", {
+        description: "Redirecting you back to sign in...",
       });
 
-      // Navigate to login after a short delay
-      setTimeout(() => navigate("/"), 2000);
+      setTimeout(() => navigate("/"), 1800);
     } catch (err) {
       console.error(err);
       toast.error("Connection error. Please try again later.");
@@ -134,40 +143,65 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  const inputClass =
+    "w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500 transition-all text-slate-800 placeholder-slate-400";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg relative z-10 transition-all duration-500">
-        <Link to="/" className="inline-flex items-center text-blue-600 hover:underline mb-4 text-sm font-medium">
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Login
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
+      <div className="w-full max-w-[420px] bg-white border border-slate-200/80 rounded-3xl shadow-xl shadow-slate-900/5 p-8 animate-fade-in-up">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors mb-6"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Sign in
         </Link>
+
         <div className="text-center mb-6">
           <img
             src={`${import.meta.env.BASE_URL}/img/UBIX_LOGO.png`}
             alt="Company Logo"
-            className="mx-auto w-32 h-32 object-contain mb-2"
+            className="mx-auto w-24 h-24 object-contain mb-3"
           />
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            {step === 3 ? "Change Password" : "Forgot Password?"}
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            {step === 3 ? "Set New Password" : "Reset Password"}
           </h1>
-          <p className="text-gray-600 mt-2 text-sm">
-            {step === 1 && "Enter your registered email address to receive a 6-digit verification code."}
-            {step === 2 && `We sent a 6-digit temporary code to ${email}. Enter it below to verify.`}
-            {step === 3 && `Hi ${firstName || "there"}, enter your new password below.`}
+          <p className="text-sm text-slate-500 mt-1">
+            {step === 1 && "Enter your registered email to receive a 6-digit code."}
+            {step === 2 && `Enter the 6-digit code sent to ${email}.`}
+            {step === 3 && `Hi ${firstName || "there"}, choose a new password below.`}
           </p>
+        </div>
+
+        {/* Minimalist Step Indicator */}
+        <div className="flex items-center justify-center gap-2 mb-6">
+          {[1, 2, 3].map((s) => (
+            <div
+              key={s}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                step === s
+                  ? "w-8 bg-blue-600"
+                  : step > s
+                  ? "w-4 bg-blue-300"
+                  : "w-4 bg-slate-200"
+              }`}
+            />
+          ))}
         </div>
 
         {/* STEP 1: ENTER EMAIL */}
         {step === 1 && (
-          <form onSubmit={handleSendCode} className="space-y-4 animate-fade-in">
+          <form onSubmit={handleSendCode} className="space-y-4 animate-fade-in-up">
             <div>
-              <label className="block mb-1 text-sm font-medium text-gray-900">Registered Email Address</label>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Registered Email
+              </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="email"
-                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
-                  placeholder="Enter your Email Address"
+                  className={inputClass}
+                  placeholder="name@ubix.com.ph"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -178,19 +212,18 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 shadow-sm"
-                }`}
+              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer active:scale-[0.99]"
             >
               {loading ? (
-                <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Sending Code...
-                </span>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Sending code...
+                </>
               ) : (
-                "Send Verification Code"
+                <>
+                  Send Verification Code
+                  <ArrowRight className="w-4 h-4" />
+                </>
               )}
             </button>
           </form>
@@ -200,61 +233,59 @@ export default function ForgotPasswordPage() {
         {step === 2 && (
           <form onSubmit={handleVerifyCode} className="space-y-4 animate-fade-in-up">
             <div>
-              <label className="block mb-1 text-sm font-medium text-gray-900">6-Digit Verification Code</label>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                6-Digit Verification Code
+              </label>
               <div className="relative">
-                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   maxLength={6}
-                  className="w-full pl-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400 tracking-widest font-bold text-center text-lg"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500 transition-all text-slate-900 placeholder-slate-300 tracking-[0.35em] font-bold text-center text-lg"
                   placeholder="000000"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   required
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Enter the 6-digit number sent to your email.
-              </p>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 shadow-sm"
-                }`}
+              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer active:scale-[0.99]"
             >
               {loading ? (
-                <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   Verifying...
-                </span>
+                </>
               ) : (
-                "Verify Code"
+                <>
+                  Verify Code
+                  <ArrowRight className="w-4 h-4" />
+                </>
               )}
             </button>
 
-            <div className="flex justify-between items-center pt-2 text-xs">
+            <div className="flex justify-between items-center pt-1 text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setCode("");
                   setStep(1);
                 }}
-                className="text-gray-500 hover:text-gray-700 hover:underline"
+                className="text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
               >
-                Change Email Address
+                Change email
               </button>
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleSendCode}
-                className="text-blue-600 font-semibold hover:underline disabled:text-gray-400"
+                className="text-blue-600 font-semibold hover:underline disabled:text-slate-400 cursor-pointer"
               >
-                Resend Code
+                Resend code
               </button>
             </div>
           </form>
@@ -264,98 +295,77 @@ export default function ForgotPasswordPage() {
         {step === 3 && (
           <form onSubmit={handleReset} className="space-y-4 animate-fade-in-up">
             <div>
-              <label className="block mb-1 text-sm font-medium text-gray-900">New Password</label>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                New Password
+              </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type={showNewPassword ? "text" : "password"}
-                  className="w-full pl-10 pr-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
-                  placeholder="Enter new password (min. 8 characters)"
+                  className={`${inputClass} pr-10`}
+                  placeholder="Min. 8 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   onClick={() => setShowNewPassword(!showNewPassword)}
                 >
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Must be at least 8 characters long.
-              </p>
             </div>
 
             <div>
-              <label className="block mb-1 text-sm font-medium text-gray-900">Confirm Password</label>
+              <label className="block mb-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                Confirm Password
+              </label>
               <div className="relative">
-                <CheckCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <CheckCircle2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type={showConfirmPassword ? "text" : "password"}
-                  className="w-full pl-10 pr-10 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder-gray-400"
-                  placeholder="Confirm new password"
+                  className={`${inputClass} pr-10`}
+                  placeholder="Re-enter new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Make sure this matches the password above.
-              </p>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className={`w-full p-2 rounded font-bold text-white transition ${loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 shadow-sm"
-                }`}
+              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer active:scale-[0.99]"
             >
               {loading ? (
-                <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Updating...
-                </span>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Updating password...
+                </>
               ) : (
-                "Change Password"
+                <>
+                  Update Password
+                  <ArrowRight className="w-4 h-4" />
+                </>
               )}
             </button>
           </form>
         )}
 
-        <h3 className="text-xs text-gray-400 mt-8 text-center">
+        <p className="text-[11px] text-slate-400 mt-8 text-center">
           Powered by U-BIX Corporation MIS Department
-        </h3>
+        </p>
       </div>
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @keyframes fade-in {
-          0% { opacity: 0; transform: translateY(-10px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.4s ease-out forwards;
-        }
-        @keyframes fade-in-up {
-          0% { opacity: 0; transform: translateY(20px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in-up {
-          animation: fade-in-up 0.5s ease-out forwards;
-        }
-      `}} />
     </div>
   );
 }
